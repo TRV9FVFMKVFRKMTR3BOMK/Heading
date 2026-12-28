@@ -1,0 +1,75 @@
+name: Copy without history
+
+# A one-time job for a NEW repo. It brings over today's app, road data and map files from the old repo, and none of the
+# history, so no old versions, comments or email addresses come along. In the old repo, or later on, it does nothing.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/copy-clean.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  OLD: Heading-
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: New repo, and no email showing?
+        run: |
+          stop() { echo "::error title=$1::$2"; { echo "### $1"; echo "$2"; } >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          [ "$GITHUB_REPOSITORY" != "$GITHUB_REPOSITORY_OWNER/$OLD" ] || stop "Nothing to do here" "This job is only for a new repo. Nothing was changed."
+          # The address itself is never printed: anyone can read these logs
+          N=$(git log --format='%ae%n%ce' | sort -u | grep -Evc '@users\.noreply\.github\.com$|^noreply@github\.com$' || true)
+          [ "$N" = 0 ] || stop "Your email is showing in this repo too" "Turn on Keep my email addresses private at github.com/settings/emails, delete this new repo, then make it again. Nothing was copied and the old repo is untouched."
+
+      - name: Copy the app and road data
+        run: |
+          [ ! -f index.html ] || { echo "Already here"; exit 0; }
+          git clone --quiet --depth 1 "https://github.com/$GITHUB_REPOSITORY_OWNER/$OLD.git" /tmp/old
+          [ -s /tmp/old/index.html ] && [ -s /tmp/old/sw.js ] && [ -s /tmp/old/data/meta.json ]
+          rm -rf /tmp/old/.git /tmp/old/.github   # GitHub only lets you add workflow files yourself, not a job
+          rm -f README.md
+          cp -a /tmp/old/. .
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit --quiet -m "Heading"
+          for try in 1 2 3; do git pull --quiet --rebase origin main && git push --quiet origin HEAD:main && break; [ $try -lt 3 ] || exit 1; sleep 10; done
+          if diff -rq /tmp/old . -x .git -x .github | grep -v '^Only in \.'; then echo "The copy isn't the same as the old repo"; exit 1; fi
+          echo "$(find /tmp/old -type f | wc -l) files copied"
+
+      - name: Copy the map files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p /tmp/map; cd /tmp/map
+          get() { curl -L --fail --silent --show-error --retry 4 --retry-delay 10 --retry-all-errors -o "$1" "https://github.com/$GITHUB_REPOSITORY_OWNER/$OLD/releases/download/map-latest/$1"; }
+          get vic.json
+          get melb.pmtiles
+          for k in $(python3 -c "import json; print(*json.load(open('vic.json'))['files'])"); do get "vic-$k.pmtiles"; done
+          python3 - <<'PY'
+          # Every file whole? Each one says how long it should be: where its last part starts, plus how long that part is
+          import glob, json, os, struct
+          sizes = json.load(open('vic.json'))['sizes']
+          for f in sorted(glob.glob('*.pmtiles')):
+              h = open(f, 'rb').read(72); q = struct.unpack('<8Q', h[8:72]); n = os.path.getsize(f)
+              assert h[:7] == b'PMTiles' and max(q[i] + q[i + 1] for i in (0, 2, 4, 6)) == n, f + ' is not whole'
+              assert f == 'melb.pmtiles' or sizes[f[4:-8]] == n, f + ' is not the one on the list'
+              print('%s %.1f MB' % (f, n / 1e6))
+          PY
+          gh release view map-latest >/dev/null 2>&1 || gh release create map-latest --target main --title "Heading maps (latest)" --notes "Made by the monthly build and used by the site. Replaced each month."
+          for f in *.pmtiles vic.json; do   # the list goes up last
+            for try in 1 2 3 4; do gh release upload map-latest "$f" --clobber && break; [ $try -lt 4 ] || exit 1; sleep 15; done
+          done
+          { echo "### All copied"; echo "The app, road data and maps are here, with none of the old history."; } >> "$GITHUB_STEP_SUMMARY"
