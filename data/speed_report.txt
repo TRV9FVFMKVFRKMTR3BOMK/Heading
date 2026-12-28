@@ -1,4 +1,4 @@
-Speed limits from Transport Victoria speed zones: changed 3682, higher 4347, kept 76467, low 28, none 145913, school 4254, school60 152, set 119782, skip40 941, town100 477
+Speed limits from Transport Victoria speed zones: changed 3682, higher 4347, kept 76467, low 28, none 145913, school 4254, school60 152, set 119786, skip40 941, town100 473
 Listed: changed = lowered to the official limit. higher = official is higher, OSM kept. school60 = 60 beside a school on an 80 or faster road, OSM kept. low = official under 30, OSM kept. town100 = official 100 in a street grid, left blank.
 Counted only: set = blank filled in. school = official 40 (lowest of the day), OSM kept. skip40 = main road with no OSM limit and an official 40, left blank.
 changed	Kilmore - Lancefield Road	100 -> 60	-37.27744,144.73667
@@ -8210,10 +8210,6 @@ higher	Mountbatten Avenue	kept 40 (official 50)	-36.72584,146.96509
 higher	Morses Creek Road	kept 60 (official 80)	-36.74340,146.97795
 changed	Mummery Road	60 -> 50	-36.55903,146.74999
 higher	Myrtle Street	kept 50 (official 60)	-36.55819,146.71956
-town100	Wimmera Highway	- (official 100)	-36.66583,142.86683
-town100	Calder Highway	- (official 100)	-37.18692,144.36956
-town100	Calder Highway	- (official 100)	-37.18676,144.36860
-town100	Arthurs Creek Road	- (official 100)	-37.57005,145.12595
 town100	Jumbuk Road	- (official 100)	-38.32220,146.32771
 town100	North Blackwood Road	- (official 100)	-37.47369,144.32134
 town100	Lecky Road	- (official 100)	-38.08319,145.40453
