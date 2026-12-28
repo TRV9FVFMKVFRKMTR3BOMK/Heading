@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Heading">
 <link rel="apple-touch-icon" href="IMG_9808.png">
-<title>Heading · 1.32</title>
+<title>Heading · 1.33</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css'">
 <script>if (navigator.standalone === true || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches))) document.documentElement.classList.add('app');</script>
 <style>
@@ -1432,9 +1432,6 @@ if (!window.pmtiles) document.write('<script src="https://cdn.jsdelivr.net/npm/p
     layers.push(wide('w-tert', [4], P.loc, 0.5, 1.2, 7.6), wide('w-sec', [0], P.wsec, 0.9, 1.9), wide('w-pri', [1, 2], P.pri, 1.5, 2.7), wide('w-mway-c', [3], P.mwC, 3.4, 5.6), wide('w-mway', [3], P.mwF, 2.1, 3.8));
     layers.push(
       { id:'hn', type:'symbol', source:sid, 'source-layer':'housenumber', minzoom:17, layout:{ 'text-field':['get', 'housenumber'], 'text-font':[bold], 'text-size':10 * k }, paint:{ 'text-color':P.hn } },
-      { id:'park-name', type:'symbol', source:sid, 'source-layer':'park', minzoom:14, filter:['has', 'name'],
-        layout:{ 'text-field':melwayName([[' Reserve', ' Res'], [' Recreation Reserve', ' Rec Res'], [' Park', ' Pk'], [' Gardens', ' Gdns']]), 'text-font':[ital], 'text-size':['interpolate', ['linear'], ['zoom'], 14, 10 * k, 18, 14 * k], 'text-max-width':7 },
-        paint:{ 'text-color':P.tPark, 'text-halo-color':P.hMinor, 'text-halo-width':1.3 } },
       // ---- Melway details: creek names, Play, Vet, petrol, police, hospitals, schools ----
       { id:'water-name', type:'symbol', source:sid, 'source-layer':'waterway', minzoom:13, filter:['has', 'name'],
         layout:{ 'symbol-placement':'line', 'text-field':melwayName([[' Creek', ' Ck'], [' River', ' R']]), 'text-font':[ital], 'text-size':['interpolate', ['linear'], ['zoom'], 13, 10 * k, 18, 15 * k], 'text-max-angle':35, 'symbol-spacing':500 },
@@ -1457,9 +1454,12 @@ if (!window.pmtiles) document.write('<script src="https://cdn.jsdelivr.net/npm/p
         layout:{ 'text-field':melwayName([[' Primary School', ' Prim. Sch.'], [' Secondary College', ' Sec. Coll.'], [' High School', ' High Sch.'], [' Kindergarten', ' Kinder'], [' School', ' Sch.'], [' College', ' Coll.']]),
           'text-font':[ital], 'text-size':['interpolate', ['linear'], ['zoom'], 15, 10 * k, 18, 13 * k], 'text-max-width':7 },
         paint:{ 'text-color':P.tMinor, 'text-halo-color':P.hMinor, 'text-halo-width':1.2 } },
-      // 1.31: local parks and reserves by name (the park layer only names national parks), stations, and the small Melway-style extras
-      { id:'poi-park', type:'symbol', source:'hd-poi', minzoom:14.5, filter:['==', ['get', 'k'], 'park'],
-        layout:{ 'text-field':melwayName([[' Recreation Reserve', ' Rec Res'], [' Reserve', ' Res'], [' Park', ' Pk'], [' Gardens', ' Gdns']]), 'text-font':[ital], 'text-size':['interpolate', ['linear'], ['zoom'], 14.5, 10 * k, 18, 13 * k], 'text-max-width':7, 'text-variable-anchor':['center', 'top', 'bottom', 'left', 'right'], 'text-radial-offset':0.6, 'symbol-sort-key':['coalesce', ['get', 'rank'], 99] },
+      // 1.33: parks and reserves by name, already fitted in around the street names by pkPlace (poi-park0: outside your road data, wherever the map finds room)
+      { id:'poi-park', type:'symbol', source:'hd-park', minzoom:14, filter:['==', ['get', 'f'], 1],
+        layout:{ 'text-field':['get', 't'], 'text-font':[ital], 'text-size':['get', 's'], 'text-max-width':60, 'text-line-height':1.2, 'text-padding':1, 'text-allow-overlap':true },
+        paint:{ 'text-color':P.tPark, 'text-halo-color':P.hMinor, 'text-halo-width':1.3 } },
+      { id:'poi-park0', type:'symbol', source:'hd-park', minzoom:14, filter:['==', ['get', 'f'], 0],
+        layout:{ 'text-field':['get', 't'], 'text-font':[ital], 'text-size':['get', 's'], 'text-max-width':60, 'text-line-height':1.2, 'text-padding':1 },
         paint:{ 'text-color':P.tPark, 'text-halo-color':P.hMinor, 'text-halo-width':1.3 } },
       { id:'poi-stn', type:'symbol', source:'hd-poi', minzoom:13.5, filter:['==', ['get', 'k'], 'stn'],
         layout:{ 'icon-image':'ic-stn', 'icon-size':['interpolate', ['linear'], ['zoom'], 13.5, 0.7, 18, 1.1], 'icon-allow-overlap':true, 'text-field':melwayName([[' Railway Station', ' Stn'], [' Station', ' Stn']]), 'text-font':[ital], 'text-size':11 * k, 'text-offset':[0, 1.2], 'text-anchor':'top', 'text-optional':true },
@@ -1508,6 +1508,7 @@ if (!window.pmtiles) document.write('<script src="https://cdn.jsdelivr.net/npm/p
     src['hd-own'] = { type:'geojson', data:ownRoads, maxzoom:14 };
     src['hd-sign'] = { type:'geojson', data:signData };
     src['hd-poi'] = { type:'geojson', data:(typeof poiData !== 'undefined' && poiData) || { type:'FeatureCollection', features:[] } };
+    src['hd-park'] = { type:'geojson', data:(typeof pkData !== 'undefined' && pkData) || { type:'FeatureCollection', features:[] }, buffer:256 };
     src['hd-nm'] = { type:'geojson', data:nmData, buffer:256, tolerance:0.1 }; nmFade = 1;
     src['hd-wide'] = { type:'geojson', data:wideData, maxzoom:10, tolerance:0.3 };
     if (S.big) bigStyle(layers, src, night, k);
@@ -4341,7 +4342,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
       if (me !== nmJob) return;
       var L; try { L = run(nmLabels.length && !document.hidden ? 5 : 12); } catch (e) { nmErr = String(e && e.stack || e); nmStart.job = null; return; }
       if (!L) { setTimeout(go, 0); return; }
-      nmStart.job = null; nmRuns++; nmState = o; o.prev = null; nmLabels = L; nmShow(); nmFadeTo(); placeMain();
+      nmStart.job = null; nmRuns++; nmState = o; o.prev = null; nmLabels = L; nmShow(); nmFadeTo(); pkSoon(); placeMain();
     })();
   }
   function v_moving() { return !!(fix && fix.v > 1); }
@@ -5203,7 +5204,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
     go.addEventListener('click', function () {
       if (busy) { stop = true; return; }
       busy = savingOff = true; stop = false; go.textContent = 'Stop'; bar.style.display = 'block'; fill.style.width = '0';
-      SV = { melbBad:0, vicBad:0, ofm:0, ofmBad:0, road:0, font:0, tile:0, slow:0, cap:0 }; slowUntil = 0; pace = 0; ofmUsed = ofmBytes = 0;   // 1.30: OpenFreeMap's allowance counts per save you start info.textContent = 'Looking for the map files';
+      SV = { melbBad:0, vicBad:0, ofm:0, ofmBad:0, road:0, font:0, tile:0, slow:0, cap:0 }; slowUntil = 0; pace = 0; ofmUsed = ofmBytes = 0;   info.textContent = 'Looking for the map files';   // 1.30: OpenFreeMap's allowance counts per save you start (1.33: this message had ended up inside the comment, so it never showed)
       // 1.28: this month's list of road data first, or a refresh right after a new build saved last month's again
       Promise.race([Promise.all([loadMeta(), pmSave(true), vicCheck()]), new Promise(function (ok) { setTimeout(ok, 8000); })]).catch(function () {}).then(function () {
         var jobs = [], z, x, y, again = [], pass = 1;
@@ -6552,9 +6553,10 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
   // 1.32: map symbols (petrol, police, hospitals, Play, Vet, schools, stations, parks...) from the map's own place list, with doubles
   // taken out. A petrol station is often in the map data twice (the site and the shop on it), so it showed two pumps side by side.
   var poiData = { type:'FeatureCollection', features:[] }, poiTm = 0, poiKey = '';
-  var POI_NEAR = { fuel:90, park:250, sch:200, mall:200, stn:200, hosp:200 };   // metres: anything closer than this to one of the same kind is the same place
+  var POI_NEAR = { fuel:90, sch:200, mall:200, stn:200, hosp:200 };   // metres: anything closer than this to one of the same kind is the same place
   function poiKind(p) {
     var c = p.class, s = p.subclass;
+    if (s === 'charging_station') return '';   // 1.33: the map files these under fuel, so an EV charger showed as a petrol pump
     if (c === 'fuel' || s === 'fuel') return 'fuel';
     if (c === 'police' || s === 'police') return 'pol';
     if (s === 'hospital') return 'hosp';
@@ -6566,29 +6568,165 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
     if (c === 'park') return p.name ? 'park' : '';
     return { library:'lib', post:'po', fire_station:'fire', toilets:'wc' }[c] || '';
   }
+  // 1.33: park names. They used to go wherever the map keeps a park's middle, and vanished if a street's name touched them there, which in the
+  // suburbs (and more so with larger map text) was nearly always. Now they're fitted in after the streets: on the park's own green, on one, two or
+  // three lines, a touch smaller if need be, clear of every street name, light and sign. Streets keep their places: parks take what's left.
+  var pkRaw = [], pkGroups = [], pkGeoAt = '', pkSpots = {}, pkData = { type:'FeatureCollection', features:[] }, pkSig = '', pkMark = [], pkStat = {}, pkTm = 0, pkJob = 0, pkRan = -1;
+  var PK_ADV = '669?=C@566==6768==========66===:D=>>@<;@@76=;D@A=A=<<@=D<<<686=9===:=;7==66;6E====9:7=;A;;:8=8=';   // letter widths of the slanted letters, in 24ths
+  function pkWide(t) { var w = 0; for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i) - 32; w += c >= 0 && c < 95 ? PK_ADV.charCodeAt(c) - 48 : 14; } return w / 24; }
+  function pkShort(n) {
+    n = String(n).replace(/\s+/g, ' ').trim();
+    return n.replace(/ Recreation(al)? Reserve$/, ' Rec Res').replace(/ Linear (Reserve|Park)$/, ' Linear $1').replace(/ Reserve$/, ' Res').replace(/ Park$/, ' Pk').replace(/ Gardens$/, ' Gdns').replace(/ Playground$/, ' Play');
+  }
+  function pkIn(r, x, y) { var c = false, n = r.length; for (var i = 0, j = n - 2; i < n; j = i, i += 2) if ((r[i + 1] > y) !== (r[j + 1] > y) && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }
+  // Which green shape is which park's. The map draws the shapes and keeps the names as separate points, so match them up: the point is on the shape
+  function pkMatch() {
+    var g = map.gl, rings = [], by = {}, list = [], i, j;
+    function ring(c, name) {
+      if (c.length < 4) return; var r = [], b = [1e9, 1e9, -1e9, -1e9], a = 0, cy = Math.cos(c[0][1] * Math.PI / 180);
+      for (var k = 0; k < c.length; k++) { var x = c[k][0], y = c[k][1]; r.push(x, y); if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; if (k) a += (c[k - 1][0] * y - x * c[k - 1][1]); }
+      rings.push({ r:r, b:b, a:Math.abs(a) / 2 * 111320 * 111320 * cy, n:name || '' });
+    }
+    function eat(f) { var q = f.geometry; if (!q) return; (q.type === 'Polygon' ? [q.coordinates] : q.type === 'MultiPolygon' ? q.coordinates : []).forEach(function (p) { ring(p[0], f.properties.name); }); }
+    function group(name, lon, lat, rank, low) {
+      var t = pkShort(name), id = t.toLowerCase(), L = by[id] || (by[id] = []), q = null;
+      for (var k = 0; k < L.length && !q; k++) if (L[k].pts.some(function (p) { return dist(p[1], p[0], lat, lon) < 600; })) q = L[k];
+      if (!q) { if (low && L.length) return null; q = { id:id + '|' + lat.toFixed(2) + lon.toFixed(2), t:t, pts:[], rings:[], a:0, rank:rank, low:low }; L.push(q); list.push(q); }
+      q.pts.push([lon, lat]); return q;
+    }
+    try { g.querySourceFeatures('openmaptiles', { sourceLayer:'landcover', filter:['==', ['get', 'subclass'], 'park'] }).forEach(eat); } catch (e) {}
+    pkRaw.forEach(function (p) { group(p[0], p[1], p[2], p[3], 0); });
+    // nature reserves and state parks have their own list in the map. The land register's own wordy titles aren't what anyone calls a park
+    try { g.querySourceFeatures('openmaptiles', { sourceLayer:'park' }).forEach(function (f) { var n = f.properties.name; if (!n) return; if (f.geometry.type === 'Point') { if (n.length < 34 && !/\b[A-Z]?\d{2,}\b|Cultural|S\.? ?R\.?$/.test(n)) group(n, f.geometry.coordinates[0], f.geometry.coordinates[1], 50, 1); } else eat(f); }); } catch (e) {}
+    rings.forEach(function (R) { list.forEach(function (q) { if (R.q) return; for (var k = 0; k < q.pts.length; k++) { var p = q.pts[k]; if (p[0] >= R.b[0] && p[0] <= R.b[2] && p[1] >= R.b[1] && p[1] <= R.b[3] && pkIn(R.r, p[0], p[1])) { R.q = q; q.rings.push(R); q.a += R.a; return; } } }); });
+    // a park over the edge of a map tile comes in pieces that overlap a little: the piece without the name point goes with the one that has it
+    for (var turn = 0; turn < 2; turn++) rings.forEach(function (R) {
+      if (R.q) return;
+      for (var k = 0; k < rings.length; k++) { var S_ = rings[k]; if (!S_.q || S_ === R || S_.b[0] > R.b[2] || S_.b[2] < R.b[0] || S_.b[1] > R.b[3] || S_.b[3] < R.b[1]) continue; var hit = 0; for (j = 0; j < R.r.length && hit < 2; j += 2) if (pkIn(S_.r, R.r[j], R.r[j + 1])) hit++; if (hit > 1) { R.q = S_.q; S_.q.rings.push(R); S_.q.a += R.a; return; } }
+    });
+    list.sort(function (a, b) { return a.low - b.low || b.a - a.a || a.rank - b.rank; });
+    pkGroups = list;
+  }
+  // Fits them in on the grid the street names were just laid out on (NG: what's taken, and the roads and signs)
+  function pkPlace() {
+    pkTm = 0;
+    var g = map && map.gl; if (!g || !g.getSource || !g.getSource('hd-park')) return;
+    if (nmStart.job) return;   // the streets are being laid out now: this runs again as soon as they're in
+    var key = poiKey; if (key !== pkGeoAt) { pkGeoAt = key; try { pkMatch(); } catch (e) { nmErr = String(e && e.stack || e); } }
+    var o = nmState, fs = [];
+    if (!o || !NG || o.z < 13.4) {   // no street names of our own here (outside your road data): the map finds the room itself
+      if (g.getZoom() >= 14) pkGroups.forEach(function (q) { fs.push(pkFeature(q.pts[0], q.t, 11 * (S.bigText ? 1.35 : 1), 0)); });
+      return pkSet(fs);
+    }
+    var ws = 512 * Math.pow(2, o.z), X = ws / 360, Y = X / Math.cos(o.lat * Math.PI / 180), W = o.W, H = o.H, gw = Math.ceil(2 * W / 2) + 2, gh = Math.ceil(2 * H / 2) + 2, occ = NG.occ, rd = NG.rd, MK = 65535;
+    pkMark.forEach(function (c) { if (occ[c] === MK) occ[c] = 0; }); pkMark = [];
+    var a = o.up * Math.PI / 180, cu = Math.cos(a), su = Math.sin(a), k = o.k, base = Math.max(10, Math.min(13.5, 10 + (o.z - 14) * 0.9)) * k, small = Math.max(9, base * 0.72), top = -o.vh + (o.vt || 0), bot = o.vh - (o.vb || 0), stat = { all:0, on:0, ms:0 };
+    var icons = []; poiData.features.forEach(function (f) { var q = f.properties.k; if (q !== 'fuel' && q !== 'stn') return; var c = f.geometry.coordinates; icons.push([(c[0] - o.lon) * X, (o.lat - c[1]) * Y, q === 'stn' ? 13 : 8, q === 'stn' ? 15 : 9]); });
+    // text stays upright on the screen, so the box is turned with the map: x along the letters, y down the lines
+    function test(x, y, V) {   // what the letters there would cover, line by line: -1 something they mustn't
+      var c = 0, n = 0, lh = V.s * 1.2, hw = V.hw, hh = V.hh;
+      for (var l = 0; l < V.f.n; l++) for (var e = -1; e < 2; e++) for (var lw = V.f.ws[l] * V.s / 2 + 1.5, v = (l - (V.f.n - 1) / 2) * lh + e * V.s * 0.42, us = lw / Math.ceil(lw / 2), u = -lw; u <= lw + 0.1; u += us) {
+        var px = x + u * cu - v * su, py = y + u * su + v * cu, i = (px + W) >> 1, j = (py + H) >> 1; if (px < -W || py < -H || i >= gw || j >= gh) return -1;
+        var m = j * gw + i, r = rd[m]; if (occ[m] || r === 20 || r === 28 || r >= 80) return -1; n++; if (r) c += r >= 40 ? 1.6 : 0.7;
+      }
+      for (var q = 0; q < icons.length; q++) { var dx = icons[q][0] - x, dy = icons[q][1] - y, ax = Math.abs(dx * cu + dy * su), ay = Math.abs(-dx * su + dy * cu); if (ax < hw + icons[q][2] && ay < hh + icons[q][3]) return -1; }
+      return c / n * 60;
+    }
+    function seen(x, y, hw, hh) { var u = x * cu + y * su, v = -x * su + y * cu; return Math.abs(u) + hw < o.vw && v - hh > top && v + hh < bot; }
+    function lay(t, n) {   // the name over n lines, as even as it goes
+      var w = t.split(' '), best = null; if (n > w.length) return null;
+      (function cut(i, L) { if (L.length === n - 1) { var R = L.concat(w.slice(i).join(' ')), m = Math.max.apply(null, R.map(pkWide)); if (!best || m < best.w) best = { t:R.join('\n'), w:m, n:n, ws:R.map(pkWide) }; return; } for (var j = i + 1; j <= w.length - (n - 1 - L.length); j++) cut(j, L.concat(w.slice(i, j).join(' '))); })(0, []);
+      return best;
+    }
+    var spots = {}, at = 0, run = nmRuns, me = ++pkJob, L_ = pkGroups;
+    function one(q) {
+      var E = null, P = q.pts.map(function (p) { return [(p[0] - o.lon) * X, (o.lat - p[1]) * Y]; }), B = [1e9, 1e9, -1e9, -1e9], RG = [], ap = q.a / 111320 / 111320 / Math.cos(o.lat * Math.PI / 180) * X * Y;
+      q.rings.forEach(function (R) { if ((R.b[0] - o.lon) * X > W || (R.b[2] - o.lon) * X < -W || (o.lat - R.b[1]) * Y < -H || (o.lat - R.b[3]) * Y > H) return; var r = []; for (var i = 0; i < R.r.length; i += 2) { var x = (R.r[i] - o.lon) * X, y = (o.lat - R.r[i + 1]) * Y; r.push(x, y); if (x < B[0]) B[0] = x; if (y < B[1]) B[1] = y; if (x > B[2]) B[2] = x; if (y > B[3]) B[3] = y; } RG.push(r); });
+      if (!RG.length && !P.some(function (p) { return Math.abs(p[0]) < W && Math.abs(p[1]) < H; })) return;
+      if (RG.length && ap < 90) return;   // a sliver at this zoom
+      stat.all++;
+      function on(x, y) { for (var i = 0; i < RG.length; i++) if (pkIn(RG[i], x, y)) return true; return false; }
+      var C = [], x, y; P.forEach(function (p) { C.push([p[0], p[1], 0]); });
+      if (RG.length) {
+        var bx0 = Math.max(B[0], -W), bx1 = Math.min(B[2], W), by0 = Math.max(B[1], -H), by1 = Math.min(B[3], H), step = Math.max(4, Math.min(30, Math.sqrt(Math.min(ap, (bx1 - bx0) * (by1 - by0))) / 7));
+        for (x = bx0 + step / 2; x < bx1; x += step) for (y = by0 + step / 2; y < by1; y += step) if (on(x, y)) C.push([x, y, 0]);
+        if (C.length > 90) { var every = C.length / 90; C = C.filter(function (c, i) { return i < P.length || Math.floor(i / every) !== Math.floor((i - 1) / every); }); }
+      }
+      var V = [], sizes = [base, (base + small) / 2, small], forms = [lay(q.t, 1), lay(q.t, 2), lay(q.t, 3)], best = null, diag = Math.max(40, Math.hypot(B[2] - B[0], B[3] - B[1]) || 40);
+      sizes.forEach(function (s, si) { forms.forEach(function (f) { if (f) V.push({ f:f, s:s, hw:f.w * s / 2 + 1.5, hh:(f.n * 1.2 - 0.25) * s / 2 + 0.5, c:si * 5 + (f.n === 3 ? 3 : 0) + (f.n === 1 && f.w > 7 ? 2 : 0) }); }); });
+      function gap(x, y, V) {   // how far the letters are from the park itself
+        var m = 1e9, hw = V.hw, hh = V.hh; function pt(px, py) { var dx = px - x, dy = py - y, a = Math.abs(dx * cu + dy * su) - hw, b = Math.abs(-dx * su + dy * cu) - hh; if (a < 0) a = 0; if (b < 0) b = 0; a = a > b ? a + b * 0.4 : b + a * 0.4; if (a < m) m = a; }
+        if (!E) { E = []; if (!RG.length) P.forEach(function (p) { E.push(p[0], p[1]); }); RG.forEach(function (r) { var ox = 1e9, oy = 1e9; for (var i = 0; i < r.length - 2; i += 2) { var dx = r[i + 2] - r[i], dy = r[i + 3] - r[i + 1], n = Math.min(60, Math.ceil(Math.hypot(dx, dy) / 7)) || 1; for (var j = 0; j < n; j++) { var qx = r[i] + dx * j / n, qy = r[i + 1] + dy * j / n; if (Math.abs(qx - ox) + Math.abs(qy - oy) < 5 || Math.abs(qx) > W || Math.abs(qy) > H) continue; E.push(ox = qx, oy = qy); } } }); }
+        for (var i = 0; i < E.length && m > 0; i += 2) pt(E[i], E[i + 1]);
+        return m;
+      }
+      function weigh(x, y, v, out, fixed) {
+        var c = v.c + out, d = 1e9; if (best && c >= best.c) return;
+        P.forEach(function (p) { d = Math.min(d, Math.hypot(p[0] - x, p[1] - y)); }); c += RG.length ? 10 * Math.min(1, d / diag) : d * 0.3; if (best && c >= best.c) return;
+        if (!seen(x, y, v.hw, v.hh)) c += fixed && o.moving ? 0 : 30; if (best && c >= best.c) return;
+        var h = test(x, y, v); if (h < 0) return; c += h; if (best && c >= best.c) return;
+        if (out > 0 || fixed && !on(x, y)) { var gp = gap(x, y, v); if (gp > 9) return; c += gp * 1.5; if (best && c >= best.c) return; }
+        if (RG.length) { var n = 0; for (var i = -1; i < 2; i++) for (var j = -1; j < 2; j += 2) { var u = i * v.hw * 0.9, w = j * v.hh * 0.8; if (on(x + u * cu - w * su, y + u * su + w * cu)) n++; } c += (6 - n) * 2.5; }
+        if (!best || c < best.c) best = { c:c, x:x, y:y, v:v };
+      }
+      var was = pkSpots[q.id];
+      if (was) V.forEach(function (v) { if (v.f.n === was.n && Math.abs(v.s - was.s) < 0.6) weigh((was.lon - o.lon) * X, (o.lat - was.lat) * Y, v, -16, true); });   // where it already is, if that's still clear
+      V.forEach(function (v) { C.forEach(function (p) { weigh(p[0], p[1], v, 0); }); });
+      if (!best || best.c > 26) V.forEach(function (v) {   // nothing clear on the green itself: right beside it
+        var ex = RG.length ? [Math.max(B[0], -W), Math.max(B[1], -H), Math.min(B[2], W), Math.min(B[3], H)] : [P[0][0] - 4, P[0][1] - 4, P[0][0] + 4, P[0][1] + 4]; if (ex[2] - ex[0] > 130 || ex[3] - ex[1] > 130) {   // a long thin one (a creek or powerline reserve): alongside it
+          if (!best) for (var ci = 0; ci < C.length; ci += 2) for (var sd = -1; sd < 2; sd += 2) { weigh(C[ci][0] - sd * (v.hh + 7) * su, C[ci][1] + sd * (v.hh + 7) * cu, v, 12); weigh(C[ci][0] + sd * (v.hw + 7) * cu, C[ci][1] + sd * (v.hw + 7) * su, v, 14); }
+          return;
+        }
+        var cx = (ex[0] + ex[2]) / 2, cy = (ex[1] + ex[3]) / 2, bw = (ex[2] - ex[0]) / 2, bh = (ex[3] - ex[1]) / 2, ru = Math.abs(bw * cu) + Math.abs(bh * su), rv = Math.abs(bw * su) + Math.abs(bh * cu);
+        for (var far = -0.6; far < 1.3; far += 0.3) for (var e = 0; e < 16; e++) {   // round the outside of it; anything not right beside it is turned down (gap)
+          var ex_ = Math.sin(e * Math.PI / 8), ey_ = -Math.cos(e * Math.PI / 8), mx = Math.max(Math.abs(ex_), Math.abs(ey_)), u = ex_ / mx * (ru * Math.min(1, 1 + far) + v.hw + Math.max(0, far) * 7), w = ey_ / mx * (rv * Math.min(1, 1 + far) + v.hh + Math.max(0, far) * 7); weigh(cx + u * cu - w * su, cy + u * su + w * cu, v, 9);
+        }
+      });
+      if (!best) return;
+      var v = best.v, lon = o.lon + best.x / X, lat = o.lat - best.y / Y; stat.on++;
+      spots[q.id] = { lon:lon, lat:lat, n:v.f.n, s:v.s }; fs.push(pkFeature([lon, lat], v.f.t, v.s, 1));
+      for (var b = -v.hh - 1; b <= v.hh + 1; b += 1.8) for (var u = -v.hw - 3; u <= v.hw + 3; u += 1.8) { var px = best.x + u * cu - b * su, py = best.y + u * su + b * cu, i = (px + W) >> 1, j = (py + H) >> 1; if (px < -W || py < -H || i >= gw || j >= gh) continue; var m = j * gw + i; if (!occ[m]) { occ[m] = MK; pkMark.push(m); } }
+    }
+    (function go() {   // a few milliseconds at a time, so it never holds up the map while you drive
+      if (me !== pkJob || nmStart.job || nmRuns !== run) return;   // the streets have been laid out again: that starts this afresh
+      var t1 = nmNow(); try { while (at < L_.length && nmNow() - t1 < 4) one(L_[at++]); } catch (e) { nmErr = String(e && e.stack || e); return; }
+      var dt = nmNow() - t1; stat.ms += dt; stat.top = Math.max(stat.top || 0, dt);
+      if (at < L_.length) return void setTimeout(go, 0);
+      pkRan = run; pkSpots = spots; pkStat = stat; pkSet(fs);
+    })();
+  }
+  function pkFeature(c, t, s, f) { return { type:'Feature', properties:{ t:t, s:Math.round(s * 10) / 10, f:f }, geometry:{ type:'Point', coordinates:c } }; }
+  function pkSet(fs) {
+    var sig = fs.map(function (f) { return f.properties.t + f.properties.s + f.geometry.coordinates[0].toFixed(5) + f.geometry.coordinates[1].toFixed(5); }).join('|'); if (sig === pkSig) return; pkSig = sig;
+    pkData = { type:'FeatureCollection', features:fs }; try { map.gl.getSource('hd-park').setData(pkData); } catch (e) {}
+  }
+  function pkSoon() { if (!pkTm) pkTm = setTimeout(function () { try { pkPlace(); } catch (e) { pkTm = 0; nmErr = String(e && e.stack || e); } }, 30); }   // a park's name is never worth stopping the map for
   function poiBuild() {
     poiTm = 0;
     var g = map && map.gl; if (!g || !g.getSource || !g.getSource('hd-poi') || g.getZoom() < 13) return;
     var fs; try { fs = g.querySourceFeatures('openmaptiles', { sourceLayer:'poi' }); } catch (e) { return; }
-    var kept = [], key = [];
+    var kept = [], key = [], raw = [], rawIn = {};
     fs.forEach(function (f) {
       if (!f.geometry || f.geometry.type !== 'Point') return;
       var p = f.properties || {}, k = poiKind(p); if (!k) return;
+      if (k === 'park') { var pc = f.geometry.coordinates, pi = p.name + pc[0].toFixed(4) + pc[1].toFixed(4); if (!rawIn[pi]) { rawIn[pi] = 1; raw.push([p.name, pc[0], pc[1], p.rank || 99]); key.push(pi); } return; }
       var c = f.geometry.coordinates, near = POI_NEAR[k] || 60, nm = (p.name || '').toLowerCase();
       for (var i = 0; i < kept.length; i++) {
         var o = kept[i];
         if (o.properties.k !== k) continue;
-        if ((k === 'park' || k === 'sch' || k === 'mall') && o.n !== nm) continue;   // two parks close together are two parks; the same one twice is one
-        if (dist(o.geometry.coordinates[1], o.geometry.coordinates[0], c[1], c[0]) < near) { if (p.name && !o.properties.name) o.properties = Object.assign({}, p, { k:k }); return; }
+        if ((k === 'sch' || k === 'mall') && o.n !== nm) continue;   // two schools close together are two schools; the same one twice is one
+        // 1.33: two petrol stations with different names across the road from each other are two (one pump each); the same site twice is within 40 m
+        if (k === 'fuel' && nm && o.n && nm !== o.n) near = 40; else near = POI_NEAR[k] || 60;
+        if (dist(o.geometry.coordinates[1], o.geometry.coordinates[0], c[1], c[0]) < near) { if (!o.n) o.n = nm; if (p.name && !o.properties.name) o.properties = Object.assign({}, p, { k:k }); return; }
       }
       kept.push({ type:'Feature', n:nm, properties:Object.assign({}, p, { k:k }), geometry:{ type:'Point', coordinates:c } });
       key.push(k + c[0].toFixed(4) + c[1].toFixed(4));
     });
-    var kk = key.sort().join('|'); if (kk === poiKey) return; poiKey = kk;
+    var kk = key.sort().join('|'); if (kk === poiKey) return; poiKey = kk; pkRaw = raw; pkSoon();
     poiData = { type:'FeatureCollection', features:kept.map(function (f) { return { type:'Feature', properties:f.properties, geometry:f.geometry }; }) };
     try { g.getSource('hd-poi').setData(poiData); } catch (e) {}
   }
-  function poiSoon() { if (!poiTm) poiTm = setTimeout(function () { try { poiBuild(); } catch (e) {} }, 250); }
+  function poiSoon() { if (!poiTm) poiTm = setTimeout(function () { try { poiBuild(); if (nmState && pkRan !== nmRuns) pkSoon(); } catch (e) {} }, 250); }   // and park names always follow the latest street names
   if (map && map.gl) { map.gl.on('idle', poiSoon); map.gl.on('moveend', poiSoon); map.gl.on('style.load', function () { poiKey = ''; poiSoon(); }); }
   // 1.30: Settings > Help > Watch the trailer. The video is only downloaded when you tap Play, never at launch or by the offline save
   (function () {
@@ -6604,7 +6742,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
     var box = $('trlBox'); if (box) box.addEventListener('toggle', function () { if (!box.open) { var v = box.querySelector('video'); if (v) v.pause(); } });
   })();
   // 1.29: Settings > Help > Update list. Add each new version at the top of UPDATES.
-  var UPDATES = [["1.32", "Not released yet", ["The map opens a step further out, where reserves and parks are named as well as streets.", "One symbol per place: a petrol station that showed two pumps side by side now shows one. The same goes for police, hospitals, Play, Vet, schools, stations, parks and the small labels.", "Park and reserve names try other spots around the park when a street name is in the way, so more of them show."]], ["1.31", "27 Dec 2026", ["Grid lines: a new setting in Map > On the map. Faint light-blue lines in a square grid every 500 m, like a street directory page, with no border or letters. It starts off.", "On a new install, larger map text and the arrow in the centre are now on. Phones that already have Heading keep their settings.", "Speed limits come from Transport Victoria\u2019s official speed zones from the next monthly road-data build. Where the official figure is a school zone\u2019s 40, the road\u2019s normal limit stays, because the app can\u2019t tell when a school zone is on.", "Road names are checked against Vicmap, the state\u2019s official road list. Clear misspellings are corrected and other differences are listed for checking.", "Petrol stations always show from a little further out, no longer hidden behind street names.", "New on the map: local park and reserve names, train stations, and Play, Vet, Lib, PO, Fire Stn and WC labels close in.", "Speed bumps are a slim red bar lying across the road, instead of the larger yellow sign."]], ["1.30", "27 Dec 2026", ["Saving Melbourne for offline no longer leaves map pieces and letter files missing. Your site answers “too many requests” when thousands of pieces are asked for at once, and Heading now waits and slows down instead of counting them as failed.", "Finish saving only fetches what’s still missing. It used to download all 5,050 files again, which made it worse.", "Map pieces for the rest of Victoria fall back to OpenFreeMap during a save, as Melbourne’s already did.", "The letter files are saved first.","Saving keeps to OpenFreeMap’s rules: at most 4 requests at once, and 3,000 map pieces or 50 MB in one save. Your own Melbourne file does the rest.", "A new month’s road data is picked up while Heading is open (it checks every 30 minutes). It used to wait until you restarted the app.", "Restoring a backup either works fully or changes nothing, and tells you which.", "Watch the trailer in Settings > Help. It only downloads when you tap Play.","Exit names from the next monthly road-data build drop words like “off ramp” and “exit”."]],["1.29","26 Dec 2026",["Saving Melbourne for offline finishes even when your site's Melbourne map file doesn't answer: it looks for the file again and takes the missing pieces from OpenFreeMap. That is the same fixed area for everyone, so it says nothing about where you are.","A save that fails now says which part failed, instead of always blaming the connection.","The demo drive and the feature tour are gone.","The map comes back by itself if iPhone clears its graphics while Heading sits in the background. It used to stay blank until you reopened the app.","GPS and the compass start again when you come back from the lock screen or another app.","The camera alert sound is unlocked again on your first tap after coming back, so it can't play silently.","No text on the screen or in Settings can be highlighted any more. The search box still works.","Your street address and suburb were taken out of notes inside the app's code.","This update list."]],["1.28","26 Dec 2026",["Far fewer map redraws: about 15 to 26 a second while driving instead of 62, and 2 to 6 while stopped.","Road names are worked out once per road. That part went from 44% of the app's work to about 0.2%.","A road-data download that stalls is given up after 20 seconds and asked for again, so one stuck square can't freeze the sign, cameras and lights.","Cameras on the other side of a divided road no longer set off the full alert.","In a tunnel, the position estimate waits when the phone's shaking says you've stopped, instead of driving on without you.","Search understands St and La both ways, so St Kilda Road and La Trobe Street can be found.","Leaving a camera's road for 40 seconds and coming back counts as a new warning.","Map pieces you'd already kept are no longer thrown away when the map file is updated.","Sunset while the map was loading no longer leaves it in daytime colours."]],["1.27","25 Dec 2026",["Map files for the rest of Victoria, so the street-directory map works outside Melbourne too."]],["1.26","",["A fault in one part (odd map data, say) stays in that part: the compass, map, panel and camera alert carry on.","Handles a full phone: old map pictures go first, then the oldest pieces outside Melbourne.","Opening Heading with no signal (an underground car park) no longer leaves the map file unfound until the next start.","In a tunnel jam, the estimate waits at the far end for you.","Standing still, GPS drift and a trembling compass no longer move the map.","Search takes unit addresses like Unit 2, 10 Smith St or 2/10 Smith St.","A question box no longer freezes the map and the alerts.","Settings are saved straight away, not only when you next change something.","Shows when the road data and the Melbourne map were made.","Zoomed out, it no longer fetches map pieces for the whole world."]],["1.25","24 Dec 2026",["Every street name is placed by the app itself."]],["1.24","24 Dec 2026",["Lights, railway crossings, signs and bumps are drawn in the map itself, so street names sit over them instead of being covered.","Side streets that don't meet a main road carry on through the streets ahead, as you could drive them."]],["1.23","24 Dec 2026",["More map: the slim road sign moved to the bottom, because iOS blurs the strip under the clock."]],["1.22","24 Dec 2026",["More map layout: the same sign, panel, compass and alerts as one slim block, with the map filling the rest of the screen."]],["1.21","",["North up leans the way you're going on a steady idea of direction, so small wobbles and gentle bends don't swing it.","Map pieces that couldn't load are filled in when signal returns.","A road-data square that didn't arrive is tried again shortly.","One bad GPS reading on the move is covered by the tunnel estimate."]],["1.20","",["Named laneways are on the map. Named driveways and car parks are left off, like unnamed ones.","One camera icon, and a camera only counts when the road past it is yours by name. Before, 1 warning in 7 was for a camera on another road."]],["1.19","",["Only cameras on your road warn you.","Freeways are read the way the traffic runs, so the other side doesn't count.","Going round a roundabout, the street across no longer flashes up.","Just past an exit, it waits to see which way you went."]],["1.18","",["Big road-matching rework: it remembers the pieces of road it's following, so hairpins, divided roads and roads side by side stay right.","GPS jumps you couldn't have driven are tidied before anything uses them.","Exits are measured along the freeway itself, so one round a bend isn't short or missing.","Ramps named like roads are treated as ramps, and service roads need to be clearly nearer to win.","No speed limit is shown on a ramp rather than the freeway's.","Typing a place's whole name puts that place first in search."]],["1.17","",["Freeway ramps are recognised, so the sign no longer reads them as off road.","Labels are fitted again when the text beside them grows, and a name too long for one line goes on two, never cut off.","Unnamed service lanes (alleys, driveways, car-park aisles) aren't drawn, as in Melway."]],["1.16","",["Sideways layout: the same app laid out for a wide screen.","Search for shops, food, parks, schools and more across Victoria.","Another camera just past one is covered by the same warning instead of buzzing again.","Big intersections with several sets of lights count as one.","The road follower was rewritten and checked on real Melbourne roads.","Asks iPhone not to clear the saved map and roads when space runs short.","Reopening somewhere else while stopped starts fresh instead of keeping the old road."]],["1.15","",["The sign fades softly from one name to the next.","Distances count down in calm steps: 0.1 km from 1 km, 50 m down to 300 m, then 10 m.","Stopped at lights, it keeps the way you were driving instead of the car-confused compass."]],["1.14","",["The panel holds one thing at a time until you've really passed it, then moves to the next.","Stopped reads 0 km/h, not 1.","The suburb label no longer flips back and forth along a border.","Short GPS wobbles no longer blank the sign, and drifting beside your road at speed isn't counted as leaving it."]],["1.13","",["State view like the Melway state map: every main road in Victoria from your own data when zoomed right out."]],["1.12","",["Fixed iOS 26 leaving an empty strip at the top of the installed app.","The panel keeps its place when there's nothing ahead, so the map never changes size.","Street names sit beside the road, just above the line, as in a Melway.","Long names on the road sign shrink to fit."]],["1.11","",["Opens from the copy saved on the phone and checks for a newer version, with an Update button.","Follows the road in front of you round its bends.","Pedestrian lights get their own symbol."]],["1.10","",["The road data (names, lights, cameras) is saved for offline use along with the map.","Inside Victoria nothing about your position is sent online, even if the saved road data fails to load.","Keeps the screen on again each time you come back to the app.","The road name comes back as soon as GPS does.","Every kind of panel is exactly the same height."]],["1.09","",["No notes were kept for this version."]],["1.08","",["The panel keeps one height, with long names shrunk onto one line.","Lights and roundabouts up to 1.5 km ahead can be named."]],["1.07","",["No notes were kept for this version."]],["1.06","",["Melway-style symbols for lights and roundabouts in the panel.","The settings button and status dot fade out of the way of a camera alert.","The suburb label always shows the whole name."]],["1.05","",["The map comes from your own map file on your site (Melbourne)."]],["1.04","",["No notes were kept for this version."]],["1.03","",["More streets and names on the map, like a Melway page.","The road named at lights or a roundabout is the one that actually crosses there."]],["1.02","",["Opening one Settings section closes the others, sliding shut.","New default settings applied once."]],["1.01","",["Settings main sections and sub-sections look clearly different.","Version numbers go up by 0.01 from here."]],["1.0","",["The map rebuilt on one engine, with smarter road matching.","Lights and roundabouts ahead follow the road you're on, round its bends, up to 1.5 km.","Settings in folding sections with an X that saves and closes."]],["Before 1.0","Test builds",["The first test builds set up the basics: the compass strip, the big street sign and the north-up map.","Offline road data for all of Victoria, rebuilt automatically on GitHub.","Fixed camera alerts with the buzzer from 750 m and 300 m, playing over Spotify.","Traffic lights, speed bumps, freeway exit warnings, your own cameras, the street-directory map look and Settings switches.","Each test build's own changes weren't kept."]]];
+  var UPDATES = [["1.33", "28 Dec 2026", ["Park and reserve names show at the normal zoom. They were being pushed off by any street name that touched them, worst with larger map text. Each one now finds a clear spot on its own green, over two or three lines if it needs to. Street names keep their places.", "Speed limits: the official figures fill in blank roads and can lower a limit, but no longer raise one the map already had (the Eastern Freeway went from its roadworks 80 back to 100). Needs one road-data build.", "School zones on 80 and faster roads (60 at school times) no longer show 60 all day.", "New streets with no sign no longer show 100 in housing estates.", "Two different petrol stations across the road from each other both show, and EV chargers no longer show as petrol pumps.", "Saving for offline says it is looking for the map files while it does."]], ["1.32", "27 Dec 2026", ["The map opens a step further out, where reserves and parks are named as well as streets.", "One symbol per place: a petrol station that showed two pumps side by side now shows one. The same goes for police, hospitals, Play, Vet, schools, stations, parks and the small labels.", "Park and reserve names try other spots around the park when a street name is in the way, so more of them show."]], ["1.31", "27 Dec 2026", ["Grid lines: a new setting in Map > On the map. Faint light-blue lines in a square grid every 500 m, like a street directory page, with no border or letters. It starts off.", "On a new install, larger map text and the arrow in the centre are now on. Phones that already have Heading keep their settings.", "Speed limits come from Transport Victoria\u2019s official speed zones from the next monthly road-data build. Where the official figure is a school zone\u2019s 40, the road\u2019s normal limit stays, because the app can\u2019t tell when a school zone is on.", "Road names are checked against Vicmap, the state\u2019s official road list. Clear misspellings are corrected and other differences are listed for checking.", "Petrol stations always show from a little further out, no longer hidden behind street names.", "New on the map: local park and reserve names, train stations, and Play, Vet, Lib, PO, Fire Stn and WC labels close in.", "Speed bumps are a slim red bar lying across the road, instead of the larger yellow sign."]], ["1.30", "27 Dec 2026", ["Saving Melbourne for offline no longer leaves map pieces and letter files missing. Your site answers “too many requests” when thousands of pieces are asked for at once, and Heading now waits and slows down instead of counting them as failed.", "Finish saving only fetches what’s still missing. It used to download all 5,050 files again, which made it worse.", "Map pieces for the rest of Victoria fall back to OpenFreeMap during a save, as Melbourne’s already did.", "The letter files are saved first.","Saving keeps to OpenFreeMap’s rules: at most 4 requests at once, and 3,000 map pieces or 50 MB in one save. Your own Melbourne file does the rest.", "A new month’s road data is picked up while Heading is open (it checks every 30 minutes). It used to wait until you restarted the app.", "Restoring a backup either works fully or changes nothing, and tells you which.", "Watch the trailer in Settings > Help. It only downloads when you tap Play.","Exit names from the next monthly road-data build drop words like “off ramp” and “exit”."]],["1.29","26 Dec 2026",["Saving Melbourne for offline finishes even when your site's Melbourne map file doesn't answer: it looks for the file again and takes the missing pieces from OpenFreeMap. That is the same fixed area for everyone, so it says nothing about where you are.","A save that fails now says which part failed, instead of always blaming the connection.","The demo drive and the feature tour are gone.","The map comes back by itself if iPhone clears its graphics while Heading sits in the background. It used to stay blank until you reopened the app.","GPS and the compass start again when you come back from the lock screen or another app.","The camera alert sound is unlocked again on your first tap after coming back, so it can't play silently.","No text on the screen or in Settings can be highlighted any more. The search box still works.","Your street address and suburb were taken out of notes inside the app's code.","This update list."]],["1.28","26 Dec 2026",["Far fewer map redraws: about 15 to 26 a second while driving instead of 62, and 2 to 6 while stopped.","Road names are worked out once per road. That part went from 44% of the app's work to about 0.2%.","A road-data download that stalls is given up after 20 seconds and asked for again, so one stuck square can't freeze the sign, cameras and lights.","Cameras on the other side of a divided road no longer set off the full alert.","In a tunnel, the position estimate waits when the phone's shaking says you've stopped, instead of driving on without you.","Search understands St and La both ways, so St Kilda Road and La Trobe Street can be found.","Leaving a camera's road for 40 seconds and coming back counts as a new warning.","Map pieces you'd already kept are no longer thrown away when the map file is updated.","Sunset while the map was loading no longer leaves it in daytime colours."]],["1.27","25 Dec 2026",["Map files for the rest of Victoria, so the street-directory map works outside Melbourne too."]],["1.26","",["A fault in one part (odd map data, say) stays in that part: the compass, map, panel and camera alert carry on.","Handles a full phone: old map pictures go first, then the oldest pieces outside Melbourne.","Opening Heading with no signal (an underground car park) no longer leaves the map file unfound until the next start.","In a tunnel jam, the estimate waits at the far end for you.","Standing still, GPS drift and a trembling compass no longer move the map.","Search takes unit addresses like Unit 2, 10 Smith St or 2/10 Smith St.","A question box no longer freezes the map and the alerts.","Settings are saved straight away, not only when you next change something.","Shows when the road data and the Melbourne map were made.","Zoomed out, it no longer fetches map pieces for the whole world."]],["1.25","24 Dec 2026",["Every street name is placed by the app itself."]],["1.24","24 Dec 2026",["Lights, railway crossings, signs and bumps are drawn in the map itself, so street names sit over them instead of being covered.","Side streets that don't meet a main road carry on through the streets ahead, as you could drive them."]],["1.23","24 Dec 2026",["More map: the slim road sign moved to the bottom, because iOS blurs the strip under the clock."]],["1.22","24 Dec 2026",["More map layout: the same sign, panel, compass and alerts as one slim block, with the map filling the rest of the screen."]],["1.21","",["North up leans the way you're going on a steady idea of direction, so small wobbles and gentle bends don't swing it.","Map pieces that couldn't load are filled in when signal returns.","A road-data square that didn't arrive is tried again shortly.","One bad GPS reading on the move is covered by the tunnel estimate."]],["1.20","",["Named laneways are on the map. Named driveways and car parks are left off, like unnamed ones.","One camera icon, and a camera only counts when the road past it is yours by name. Before, 1 warning in 7 was for a camera on another road."]],["1.19","",["Only cameras on your road warn you.","Freeways are read the way the traffic runs, so the other side doesn't count.","Going round a roundabout, the street across no longer flashes up.","Just past an exit, it waits to see which way you went."]],["1.18","",["Big road-matching rework: it remembers the pieces of road it's following, so hairpins, divided roads and roads side by side stay right.","GPS jumps you couldn't have driven are tidied before anything uses them.","Exits are measured along the freeway itself, so one round a bend isn't short or missing.","Ramps named like roads are treated as ramps, and service roads need to be clearly nearer to win.","No speed limit is shown on a ramp rather than the freeway's.","Typing a place's whole name puts that place first in search."]],["1.17","",["Freeway ramps are recognised, so the sign no longer reads them as off road.","Labels are fitted again when the text beside them grows, and a name too long for one line goes on two, never cut off.","Unnamed service lanes (alleys, driveways, car-park aisles) aren't drawn, as in Melway."]],["1.16","",["Sideways layout: the same app laid out for a wide screen.","Search for shops, food, parks, schools and more across Victoria.","Another camera just past one is covered by the same warning instead of buzzing again.","Big intersections with several sets of lights count as one.","The road follower was rewritten and checked on real Melbourne roads.","Asks iPhone not to clear the saved map and roads when space runs short.","Reopening somewhere else while stopped starts fresh instead of keeping the old road."]],["1.15","",["The sign fades softly from one name to the next.","Distances count down in calm steps: 0.1 km from 1 km, 50 m down to 300 m, then 10 m.","Stopped at lights, it keeps the way you were driving instead of the car-confused compass."]],["1.14","",["The panel holds one thing at a time until you've really passed it, then moves to the next.","Stopped reads 0 km/h, not 1.","The suburb label no longer flips back and forth along a border.","Short GPS wobbles no longer blank the sign, and drifting beside your road at speed isn't counted as leaving it."]],["1.13","",["State view like the Melway state map: every main road in Victoria from your own data when zoomed right out."]],["1.12","",["Fixed iOS 26 leaving an empty strip at the top of the installed app.","The panel keeps its place when there's nothing ahead, so the map never changes size.","Street names sit beside the road, just above the line, as in a Melway.","Long names on the road sign shrink to fit."]],["1.11","",["Opens from the copy saved on the phone and checks for a newer version, with an Update button.","Follows the road in front of you round its bends.","Pedestrian lights get their own symbol."]],["1.10","",["The road data (names, lights, cameras) is saved for offline use along with the map.","Inside Victoria nothing about your position is sent online, even if the saved road data fails to load.","Keeps the screen on again each time you come back to the app.","The road name comes back as soon as GPS does.","Every kind of panel is exactly the same height."]],["1.09","",["No notes were kept for this version."]],["1.08","",["The panel keeps one height, with long names shrunk onto one line.","Lights and roundabouts up to 1.5 km ahead can be named."]],["1.07","",["No notes were kept for this version."]],["1.06","",["Melway-style symbols for lights and roundabouts in the panel.","The settings button and status dot fade out of the way of a camera alert.","The suburb label always shows the whole name."]],["1.05","",["The map comes from your own map file on your site (Melbourne)."]],["1.04","",["No notes were kept for this version."]],["1.03","",["More streets and names on the map, like a Melway page.","The road named at lights or a roundabout is the one that actually crosses there."]],["1.02","",["Opening one Settings section closes the others, sliding shut.","New default settings applied once."]],["1.01","",["Settings main sections and sub-sections look clearly different.","Version numbers go up by 0.01 from here."]],["1.0","",["The map rebuilt on one engine, with smarter road matching.","Lights and roundabouts ahead follow the road you're on, round its bends, up to 1.5 km.","Settings in folding sections with an X that saves and closes."]],["Before 1.0","Test builds",["The first test builds set up the basics: the compass strip, the big street sign and the north-up map.","Offline road data for all of Victoria, rebuilt automatically on GitHub.","Fixed camera alerts with the buzzer from 750 m and 300 m, playing over Spotify.","Traffic lights, speed bumps, freeway exit warnings, your own cameras, the street-directory map look and Settings switches.","Each test build's own changes weren't kept."]]];
   (function () {
     var box = $('updList'); if (!box) return;
     UPDATES.forEach(function (u) {
@@ -6617,7 +6755,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
   // 1.29: the map's graphics came back after iPhone dropped them: put the latest of the app's own map data back on
   document.addEventListener('hd-map-back', function () {
     if (!map) return;
-    [['hd-own', ownRoads], ['hd-wide', wideData], ['hd-nm', nmData], ['hd-back', backData]].forEach(function (p) { try { var s = map.gl.getSource(p[0]); if (s) s.setData(p[1]); } catch (e) {} });
+    [['hd-own', ownRoads], ['hd-wide', wideData], ['hd-nm', nmData], ['hd-back', backData], ['hd-poi', poiData], ['hd-park', pkData]].forEach(function (p) { try { var s = map.gl.getSource(p[0]); if (s) s.setData(p[1]); } catch (e) {} });
     try { putSigns(); } catch (e) {}
     try { gridLayer(); } catch (e) {}
     try { refreshNames(); placeMain(); } catch (e) {}

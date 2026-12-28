@@ -223,8 +223,10 @@ def off_vote(g, flat, maxd=12):
     tot = sum(c.values())
     return v, n / tot, tot / len(sm), len(sm)
 
-def official_speed(g, flat, osm, major):
-    """The limit to use for one road, and why: (speed, 'kept'|'set'|'changed'|'school'|'skip40'|'none')."""
+def official_speed(g, flat, osm, major, school=None):
+    """The limit to use for one road, and why: (speed, 'kept'|'set'|'changed'|'higher'|'school'|'school60'|'low'|'skip40'|'none').
+    1.33: the official figure fills in the blanks and can lower a limit, but it never raises one OSM already has: it leaves out
+    long roadworks limits (the Eastern Freeway's 80 went back to 100), new 40 km/h areas, and gives unsigned streets 100."""
     v, share, cover, ns = off_vote(g, flat)
     if v is None or share < 0.7 or cover < 0.6 or ns < 2:
         return osm, 'none'
@@ -232,6 +234,12 @@ def official_speed(g, flat, osm, major):
         return osm, 'kept'
     if v == 40 and osm > 40:
         return osm, 'school'     # lowest of the day: a school or other part-time 40 zone. The normal limit stays
+    if osm and v > osm:
+        return osm, 'higher'     # 1.33: never raise a limit OSM has
+    if osm and v < 30:
+        return osm, 'low'        # 1.33: a 10 or 20 where OSM has a normal limit: a shared path or car park beside it
+    if v == 60 and osm >= 80 and school and sum(hav(flat[i - 2], flat[i - 1], flat[i], flat[i + 1]) for i in range(2, len(flat) - 1, 2)) < 1200 and school(flat):
+        return osm, 'school60'   # 1.33: on 80 and faster roads a school zone is 60, not 40. A short stretch beside a school keeps its normal limit
     if v == 40 and not osm and major:
         return osm, 'skip40'     # a main road the official data calls 40 and OSM has no limit: could be a school zone, so left
     return v, ('set' if not osm else 'changed')
@@ -293,7 +301,12 @@ if len(sys.argv) > 1 and sys.argv[1] in ('--prep-speed', '--get-vicmap'):
     if sys.argv[1] == '--prep-speed':
         prep_speed(sys.argv[2], sys.argv[3])
     else:
-        get_vicmap(sys.argv[2])
+        try:   # 1.33: if it fails, why goes into data/names_report.txt with the next build
+            get_vicmap(sys.argv[2])
+        except (Exception, SystemExit) as e_:
+            with open('vicnames.why', 'w', encoding='utf-8') as f_:
+                f_.write(re.sub(r'\s+', ' ', '%s: %s' % (type(e_).__name__, e_))[:300])
+            raise
     sys.exit(0)
 # ==== official Victorian data (1.31) end ====
 SRC = sys.argv[1]
@@ -524,12 +537,41 @@ if SZ or VN:
     print('official data: speed squares', len(SZ), 'name squares', len(VN), flush=True)
     sc, nc = collections.Counter(), collections.Counter()
     fixes = {}    # ('l' or 'm', index) -> new name
+    # 1.33: where the schools are (every corner of their grounds), to tell a 60 school zone on an 80 road from a real 60
+    SCH = {}
+    class SchoolPts(osmium.SimpleHandler):
+        def put(self, la, lo):
+            SCH.setdefault((int(math.floor(la / 0.003)), int(math.floor(lo / 0.003))), []).append((la, lo))
+        def node(self, n):
+            if n.tags.get('amenity') in ('school', 'kindergarten') and n.location.valid():
+                self.put(n.location.lat, n.location.lon)
+        def way(self, w):
+            if w.tags.get('amenity') in ('school', 'kindergarten'):
+                for n in w.nodes:
+                    if n.location.valid():
+                        self.put(n.location.lat, n.location.lon)
+    if SZ and POIS and os.path.exists(POIS):
+        SchoolPts().apply_file(POIS, locations=True)
+        print('school points', sum(len(v_) for v_ in SCH.values()), flush=True)
+    def near_school(flat, maxd=150):
+        for la, lo, _ in off_samples(flat):
+            ky, kx = int(math.floor(la / 0.003)), int(math.floor(lo / 0.003))
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    for a_, o_ in SCH.get((ky + dy, kx + dx), ()):
+                        if hav(la, lo, a_, o_) < maxd:
+                            return True
+        return False
+    hundred = []   # blank side streets given the official 100, looked at again below
     def _official(name, flat, sp, major, key):
         if SZ:
-            sp2, why = official_speed(SZ, flat, sp, major)
+            sp2, why = official_speed(SZ, flat, sp, major, near_school)
             sc[why] += 1
-            if why in ('set', 'changed', 'school') and len(speed_report) < 4000:
-                speed_report.append('%s\t%s\t%s -> %s\t%.5f,%.5f' % (why, name or '(no name)', sp or '-', sp2 or '-', flat[0], flat[1]))
+            if why == 'set' and sp2 == 100:
+                hundred.append((key, sp, name, flat))
+            if why in ('changed', 'higher', 'school60', 'low') and len(speed_report) < 12000:
+                what = '%s -> %s' % (sp, sp2) if why == 'changed' else 'kept %s (official %s)' % (sp, off_vote(SZ, flat)[0])
+                speed_report.append('%s\t%s\t%s\t%.5f,%.5f' % (why, name or '(no name)', what, flat[0], flat[1]))
             sp = sp2
         if VN and name:
             off, why = name_check(VN, flat, name)
@@ -547,6 +589,31 @@ if SZ or VN:
         B.lines[i] = (cls, name, flat, _official(name, flat, sp, True, ('l', i)))
     for i, (name, pts, kind, sp) in enumerate(B.minor):
         B.minor[i] = (name, pts, kind, _official(name, [v for _, la, lo in pts for v in (la, lo)], sp, kind == 1, ('m', i)))
+    # 1.33: 100 is what the official data gives a road with no sign, new housing estates included. In a street grid (eight or more
+    # other streets close by, mostly 60 or less) a blank street stays blank
+    if hundred:
+        TG = {}
+        def tcells(flat):
+            return {(int(math.floor(flat[i] / 0.0025)), int(math.floor(flat[i + 1] / 0.0025))) for i in range(0, len(flat) - 1, 2)}
+        for kind_, L_ in (('l', B.lines), ('m', B.minor)):
+            for i, r_ in enumerate(L_):
+                nm_ = r_[1] if kind_ == 'l' else r_[0]
+                for c_ in tcells(r_[2] if kind_ == 'l' else [v for _, la, lo in r_[1] for v in (la, lo)]):
+                    TG.setdefault(c_, []).append((kind_, i, nm_, r_[3] or 0))
+        for key, old, name, flat in hundred:
+            m_ = (len(flat) // 4) * 2
+            cy, cx = int(math.floor(flat[m_] / 0.0025)), int(math.floor(flat[m_ + 1] / 0.0025))
+            nb = {q for dy in (-1, 0, 1) for dx in (-1, 0, 1) for q in TG.get((cy + dy, cx + dx), ()) if q[:2] != key}
+            slow = sum(1 for q in nb if 0 < q[3] <= 60); fast = sum(1 for q in nb if q[3] >= 80)
+            if len({q[2] for q in nb if q[2]}) >= 8 and slow > fast:
+                kind_, i = key
+                if kind_ == 'l':
+                    c_, n_, f_, _ = B.lines[i]; B.lines[i] = (c_, n_, f_, old)
+                else:
+                    n_, p_, k_, _ = B.minor[i]; B.minor[i] = (n_, p_, k_, old)
+                sc['set'] -= 1; sc['town100'] += 1
+                if len(speed_report) < 12000:
+                    speed_report.append('town100\t%s\t- (official 100)\t%.5f,%.5f' % (name or '(no name)', flat[0], flat[1]))
     # too many fixes means the matching has gone wrong somewhere: make none rather than rename half of Victoria
     if len(fixes) > 1500:
         print('road names: %d fixes is too many, so none are made' % len(fixes), flush=True)
@@ -562,9 +629,15 @@ if SZ or VN:
                     B.names[ref].discard(old); B.names[ref].add(new)
     print('speed limits:', dict(sc), flush=True)
     print('road names:', dict(nc), 'fixed', len(fixes), flush=True)
-    speed_report.insert(0, 'Speed limits from Transport Victoria speed zones: ' + ', '.join('%s %d' % kv for kv in sorted(sc.items())))
-    speed_report.insert(1, 'school = official 40 (lowest of the day) where OSM has a higher normal limit: OSM kept. skip40 = main road with no OSM limit and an official 40: left blank.')
-    name_report.insert(0, 'Road names checked against Vicmap Transport: ' + ', '.join('%s %d' % kv for kv in sorted(nc.items())))
+    if SZ:
+        speed_report.insert(0, 'Speed limits from Transport Victoria speed zones: ' + ', '.join('%s %d' % kv for kv in sorted(sc.items())))
+        speed_report.insert(1, 'Listed: changed = lowered to the official limit. higher = official is higher, OSM kept. school60 = 60 beside a school on an 80 or faster road, OSM kept. low = official under 30, OSM kept. town100 = official 100 in a street grid, left blank.')
+        speed_report.insert(2, 'Counted only: set = blank filled in. school = official 40 (lowest of the day), OSM kept. skip40 = main road with no OSM limit and an official 40, left blank.')
+    if VN:
+        name_report.insert(0, 'Road names checked against Vicmap Transport: ' + ', '.join('%s %d' % kv for kv in sorted(nc.items())))
+if not VN and os.path.exists('vicnames.why'):   # 1.33: it used to leave an empty line, with no way to tell it hadn't run
+    name_report.append('Road names were NOT checked this month. ' + open('vicnames.why', encoding='utf-8').read())
+    print(name_report[0], flush=True)
 
 cells = {}
 def bucket(k):
