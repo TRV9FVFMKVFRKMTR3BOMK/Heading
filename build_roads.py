@@ -275,24 +275,53 @@ def name_check(g, flat, name):
             return v, 'fix'
     return v, 'differs'
 
+def _word(w):
+    w = re.sub(r'[^a-z0-9]', '', w.lower())
+    return ABBR.get(w, w)
+
+def _words(n):   # Lake Goldsmith-Stockyard Hill Road: a dash splits words, an apostrophe doesn't
+    return [_word(x) for x in re.sub(r"[^A-Za-z0-9 ]+", ' ', re.sub(r"['’]", '', n)).split()]
+
+def name_words(roads):
+    """Which words Victoria's road names use, and in how many different places: {word: {(square of about 10 km, road name)}}."""
+    W = {}
+    for name, la, lo in roads:
+        for w in set(_words(name)):
+            if len(w) >= 3:
+                W.setdefault(w, set()).add((round(la, 1), round(lo, 1), name))
+    return W
+
+SIDES = {'north', 'south', 'east', 'west', 'nth', 'sth', 'upper', 'lower', 'old', 'new', 'inner', 'outer'}
+
+def slip_ok(name, official, words, la, lo):
+    """1.33: is the official spelling really the better one? The official list has slips of its own (Terracootta, Glouchester,
+    Rosss). If its word is found in no other road name in Victoria and OSM's word is, OSM's stays. North never becomes South."""
+    a, b = _words(name), _words(official)
+    old, new = [x for x in a if x and x not in b], [x for x in b if x and x not in a]
+    if len(old) != 1 or len(new) != 1:
+        return False
+    old, new = old[0], new[0]
+    if old in SIDES or new in SIDES or re.search(r'([a-z])\1\1', new):
+        return False
+    def elsewhere(w):   # other places that use the word: not this road, or the rest of it over the next square
+        return sum(1 for y, x, n in words.get(w, ()) if n != name or abs(y - la) > 0.25 or abs(x - lo) > 0.25)
+    return not (elsewhere(new) == 0 and elsewhere(old) >= 1)
+
 def fixed_name(name, official):
     """OSM's name with its one misspelt word swapped for the official spelling, in OSM's own capitals style."""
     ws = name.split()
     off = [w for w in re.sub(r'[^A-Za-z0-9 ]+', ' ', official).split()]
-    na = [ABBR.get(w.lower(), w.lower()) for w in ws]
-    no = [ABBR.get(w.lower(), w.lower()) for w in off]
+    na, no = [_word(w) for w in ws], [_word(w) for w in off]
     for i, w in enumerate(na):
         if w and w not in no:
             for o in off:
-                ol = ABBR.get(o.lower(), o.lower())
-                if ol not in na and _lev(re.sub(r'[^a-z0-9]', '', w), ol) <= 2:
-                    if o.isupper() or o.islower():   # official names come in capitals: keep OSM's own style (McDonald, not Mcdonald)
-                        o2 = o.capitalize()
-                        m_ = re.match(r'^(Ma?c)([A-Z])', ws[i])
-                        if m_ and o2.lower().startswith(m_.group(1).lower()):
-                            o2 = o2[:len(m_.group(1))] + o2[len(m_.group(1)):].capitalize()
-                    else:
-                        o2 = o
+                ol = _word(o)
+                if ol not in na and _lev(w, ol) <= 2:
+                    o2 = o.capitalize() if o.isupper() or o.islower() else o
+                    # the official list writes Mcdermott and Oconnor: keep OSM's own McDermott and O'Connor
+                    m_ = re.match(r"^([A-Z][a-z]{0,2})(['\u2019]?)([A-Z])", ws[i])
+                    if m_ and o2.lower().startswith(m_.group(1).lower()):
+                        o2 = m_.group(1) + m_.group(2) + o2[len(m_.group(1)):].capitalize()
                     ws[i] = o2 if ws[i][:1].isupper() else o2.lower()
                     return ' '.join(ws)
     return name
@@ -563,11 +592,12 @@ if SZ or VN:
                             return True
         return False
     hundred = []   # blank side streets given the official 100, looked at again below
+    WORDS = name_words([(n_, f_[0], f_[1]) for _, n_, f_, _ in B.lines if n_ and len(f_) > 1] + [(n_, p_[0][1], p_[0][2]) for n_, p_, _, _ in B.minor if n_ and p_]) if VN else {}
     def _official(name, flat, sp, major, key):
         if SZ:
             sp2, why = official_speed(SZ, flat, sp, major, near_school)
             sc[why] += 1
-            if why == 'set' and sp2 == 100:
+            if why == 'set' and sp2 == 100 and not (key[0] == 'l' and B.lines[key[1]][0] in (0, 1, 2, 3)):
                 hundred.append((key, sp, name, flat))
             if why in ('changed', 'higher', 'school60', 'low') and len(speed_report) < 12000:
                 what = '%s -> %s' % (sp, sp2) if why == 'changed' else 'kept %s (official %s)' % (sp, off_vote(SZ, flat)[0])
@@ -575,6 +605,8 @@ if SZ or VN:
             sp = sp2
         if VN and name:
             off, why = name_check(VN, flat, name)
+            if why == 'fix' and not slip_ok(name, off, WORDS, flat[0], flat[1]):
+                why = 'differs'
             new = fixed_name(name, off) if why == 'fix' else name
             if why == 'fix' and new == name:
                 why = 'differs'
