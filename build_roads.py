@@ -1996,6 +1996,83 @@ if POIS and os.path.exists(POIS):
     except Exception as e:
         print('Place search step failed (road data is unaffected):', repr(e), flush=True)
 
+# ---------------- Named places that fill the map's blank spaces (app 1.41): industrial estates and business parks (4), terminal stations,
+# treatment plants, quarries, depots (5) and big named buildings (6). [kind, name, [outlines]] in every square they touch ----------------
+ZKEYS = ['wr/landuse=industrial,commercial,quarry,landfill,depot,port,military,railway', 'wr/power=substation,plant', 'wr/man_made=wastewater_plant,water_works,works', 'wr/amenity=prison', 'wr/building=industrial,warehouse,commercial,office,factory,manufacture']
+ZJUNK = re.compile(r'(the )?(building|unit|shed|block|warehouse|factory|store|gate|dock|office|workshop|industrial( estate| area)?|business park|substation|car ?park|site|stage|lot|bay|garage|reception|admin\w*)s?[ .#-]*[0-9a-z]{0,3}|[0-9 ./&,-]+[a-z]?|[a-z][0-9]*', re.I)
+def zone_kind(t):
+    if t.get('disused') == 'yes' or t.get('abandoned') == 'yes' or t.get('shop') or t.get('amenity') in ('hospital', 'university', 'college', 'school', 'kindergarten', 'place_of_worship'):
+        return None, 0
+    if t.get('power') in ('substation', 'plant') or t.get('man_made') in ('wastewater_plant', 'water_works', 'works') or t.get('amenity') == 'prison' or t.get('landuse') in ('quarry', 'landfill', 'depot', 'port', 'military', 'railway'):
+        return 5, 2500
+    if t.get('landuse') in ('industrial', 'commercial'):
+        return 4, 8000
+    if t.get('building'):
+        return 6, 2500
+    return None, 0
+def zenc(g):   # an outline as letters, about 1 m steps: small, and the same packing the app's shopping centres use
+    r, pa, po = [], 0, 0
+    for la, lo in g:
+        a, o = int(round(la * 1e5)), int(round(lo * 1e5))
+        for v in (a - pa, o - po):
+            v = ~(v << 1) if v < 0 else v << 1
+            while v >= 32:
+                r.append(chr((32 | (v & 31)) + 63)); v >>= 5
+            r.append(chr(v + 63))
+        pa, po = a, o
+    return ''.join(r)
+class Zones(osmium.SimpleHandler):
+    def __init__(self):
+        super().__init__()
+        self.out = []; self.n = collections.Counter()
+    def area(self, a):
+        t = a.tags
+        nm = re.sub(r'\s+', ' ', t.get('name') or '').strip()
+        if not 3 <= len(nm) <= 60 or ZJUNK.fullmatch(nm):
+            return
+        k, least = zone_kind(t)
+        if not k:
+            return
+        try:
+            rings = [[(n.lat, n.lon) for n in o] for o in a.outer_rings()]
+        except Exception:
+            return
+        rings = sorted(((ring_area(q), q) for q in rings if len(q) >= 4), key=lambda z: -z[0])
+        if not rings or rings[0][0] < least or rings[0][0] > 6e7:
+            return
+        big = rings[0][0]
+        gs = [thin(q, 2 if A < 3e4 else 4 if A < 1e6 else 12)[:-1] for A, q in rings[:5] if A > max(1000, big * 0.08)]
+        gs = [q for q in gs if len(q) >= 3]
+        if gs and all(-39.3 < la < -33.9 and 140.9 < lo < 150.1 for la, lo in gs[0]):
+            self.out.append((big, k, nm, gs)); self.n[k] += 1
+def add_zones():
+    raw = os.environ.get('RAWOSM', 'src.osm.pbf')      # the Victoria download is still here when this runs
+    if not os.path.exists(raw):
+        print('Named estates: no Victoria download to read them from, so none this month', flush=True); return
+    import subprocess
+    t0 = time.time()
+    subprocess.run(['osmium', 'tags-filter', raw] + ZKEYS + ['-o', 'zones.osm.pbf', '--overwrite'], check=True)
+    Z = Zones(); Z.apply_file('zones.osm.pbf', locations=True)
+    os.remove('zones.osm.pbf')
+    seen = {}; kept = 0
+    for A, k, nm, gs in sorted(Z.out, key=lambda z: -z[0]):       # the same name on a site and on the building in it: the site
+        la, lo = middle(gs[0] + gs[0][:1])
+        if any(hav(la, lo, *q) < 500 for q in seen.get(nm.lower(), ())):
+            continue
+        seen.setdefault(nm.lower(), []).append((la, lo)); kept += 1
+        row = [k, nm, [zenc(q) for q in gs]]
+        las = [p[0] for q in gs for p in q]; los = [p[1] for q in gs for p in q]
+        (x0, y0), (x1, y1) = cell(min(las), min(los)), cell(max(las), max(los))
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            for y in range(min(y0, y1), max(y0, y1) + 1):
+                if (x, y) in cells:
+                    cells[(x, y)].setdefault('zn', []).append(row)
+    print('Named estates and business parks %d, stations, plants and depots %d, big named buildings %d; %d kept, in %.0f s' % (Z.n[4], Z.n[5], Z.n[6], kept, time.time() - t0), flush=True)
+try:
+    add_zones()
+except Exception as e:
+    print('Named estates step failed (road data is unaffected):', repr(e), flush=True)
+
 # ---------------- Safety check: never replace good data with a half-empty build ----------------
 COUNTS = {'cells': len(cells), 'main roads': sum(len(c['m']) for c in cells.values()), 'streets': sum(len(c['s']) for c in cells.values()),
           'lights': sum(len(c['t']) for c in cells.values()), 'roundabouts': sum(len(c['r']) for c in cells.values()), 'cameras': sum(len(c['c']) for c in cells.values()),
