@@ -2073,6 +2073,347 @@ try:
 except Exception as e:
     print('Named estates step failed (road data is unaffected):', repr(e), flush=True)
 
+# ---------------- Car parks (app 1.43): the ways in and out, the lanes through them and the parking aisles ----------------
+# A lane is kept only if it's in a car park, or on a way between one and a street. House driveways, back lanes, loading docks, staff-only
+# lanes and anything past a locked gate or bollards are left out. In every square: pl = [flags, packed line] (1 one way, 2 a way in, out or
+# through (the rest are aisles), 4 starts at a street, 8 ends at one) and pa = packed outlines of the car parks themselves.
+LOT_SHUT = {'no', 'private', 'residents', 'resident', 'employees', 'staff', 'permit', 'delivery', 'emergency', 'military', 'agricultural', 'forestry', 'official', 'hov', 'psv', 'bus'}
+LOT_EDGE = {'street_side', 'lane', 'on_kerb', 'half_on_kerb', 'on_street', 'layby', 'shoulder'}     # spaces along a street, not a car park
+LOT_NAME = ['private', 'car park', 'carpark', 'parking', 'drive thr', 'drive-thr', 'drive in', 'gate ', 'deliver', 'loading', 'taxi', 'bus ', 'pick up', 'pickup',
+            'drop-off', 'drop off', 'no access', 'staff', 'weighbridge', 'r.o.w', 'corporation lane', 'driveway', 'hardstand', 'terminal 1', 'truck stop']   # the app's own list (NOT_LANE)
+LOT_ROADS = CARRD | {'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link'}
+def lot_access(t, keys=('motorcar', 'motor_vehicle', 'vehicle', 'access')):   # True: a member of the public can drive in
+    for k in keys:
+        v = t.get(k)
+        if v:
+            return v not in LOT_SHUT
+    return True
+def lot_drawn(t):      # a service road with a street's name: the app already draws it as a street
+    n = (t.get('name') or '').lower()
+    return bool(n) and not n[0].isdigit() and not any(q in n for q in LOT_NAME)
+def lot_level(t):      # under the ground or a roof, or an upper deck's aisles: they'd be drawn over the building and over each other. Ramps up stay
+    if t.get('tunnel') not in (None, 'no') or t.get('indoor') == 'yes' or t.get('covered') in ('yes', 'building_passage') or t.get('location') == 'underground':
+        return True
+    f = [[float(q) for q in re.findall(r'-?\d+(?:\.\d+)?', t.get(k) or '')] for k in ('layer', 'level')]
+    if any(q and max(q) < 0 for q in f):
+        return True
+    return t.get('service') == 'parking_aisle' and (bool(f[1]) and min(f[1]) >= 1 or bool(f[0]) and min(f[0]) >= 2)
+class LotAreas(osmium.SimpleHandler):
+    def __init__(self):
+        super().__init__()
+        self.open = []; self.shut = []; self.under = []      # [(outline, area)]
+    def area(self, a):
+        t = a.tags
+        kind = t.get('parking') or 'surface'
+        if t.get('amenity') != 'parking' or kind in LOT_EDGE:
+            return
+        try:
+            rings = [[(n.lat, n.lon) for n in o] for o in a.outer_rings()]
+        except Exception:
+            return
+        for q in rings:
+            A = ring_area(q) if len(q) >= 4 else 0
+            if A < 60:
+                continue
+            (self.shut if not lot_access(t) else self.under if kind in ('underground', 'multi-storey', 'rooftop', 'garage', 'garages') else self.open).append((q, A))
+class LotLanes(osmium.SimpleHandler):
+    def __init__(self):
+        super().__init__()
+        self.stop = set(); self.door = set(); self.ways = []
+    def node(self, n):
+        t = n.tags
+        b = t.get('barrier')
+        if t.get('amenity') == 'parking_entrance' and lot_access(t):
+            self.door.add(n.id)
+        if b and (b in ('bollard', 'block', 'jersey_barrier', 'log', 'chain', 'debris', 'fence', 'wall') or b in ('gate', 'swing_gate', 'lift_gate', 'sliding_gate') and (not lot_access(t) or t.get('locked') == 'yes')):
+            self.stop.add(n.id)
+    def way(self, w):
+        t = w.tags
+        sv = t.get('service') or ''
+        if t.get('highway') != 'service' or t.get('area') == 'yes' or lot_drawn(t) or not lot_access(t) or sv in ('drive-through', 'emergency_access', 'bus', 'busway', 'slipway', 'layby') or t.get('bus') == 'designated':
+            return
+        try:
+            p = [(n.ref, n.lat, n.lon) for n in w.nodes]
+        except Exception:
+            return
+        if len(p) < 2:
+            return
+        ow = t.get('oneway')
+        if ow == '-1':
+            p.reverse()
+        self.ways.append((p, 1 if ow in ('yes', '1', 'true', '-1') or t.get('junction') == 'roundabout' else 0, sv == 'parking_aisle', lot_level(t), sv == 'alley'))
+class LotStreets(osmium.SimpleHandler):      # which points of the lanes are on a street
+    def __init__(self, want):
+        super().__init__()
+        self.want = want; self.hit = set()
+    def way(self, w):
+        t = w.tags; h = t.get('highway')
+        if h in LOT_ROADS or h == 'service' and t.get('area') != 'yes' and lot_drawn(t):
+            for n in w.nodes:
+                if n.ref in self.want:
+                    self.hit.add(n.ref)
+class LotGrid:       # which car park a point is in
+    S = 0.002
+    def __init__(self, polys):
+        self.g = {}
+        for q, A in polys:
+            la = [p[0] for p in q]; lo = [p[1] for p in q]
+            r = (min(la), max(la), min(lo), max(lo), q)
+            for i in range(int(r[0] // self.S), int(r[1] // self.S) + 1):
+                for j in range(int(r[2] // self.S), int(r[3] // self.S) + 1):
+                    self.g.setdefault((i, j), []).append(r)
+    def has(self, la, lo):
+        for a, b, c, d, q in self.g.get((int(la // self.S), int(lo // self.S)), ()):
+            if a <= la <= b and c <= lo <= d:
+                k = False
+                for i in range(1, len(q)):
+                    (y1, x1), (y2, x2) = q[i - 1], q[i]
+                    if (y1 > la) != (y2 > la) and lo < (x2 - x1) * (la - y1) / (y2 - y1) + x1:
+                        k = not k
+                if k:
+                    return True
+        return False
+    def share(self, pts):   # how much of a line is in one
+        n = k = 0
+        for i in range(1, len(pts)):
+            (a, b), (c, d) = pts[i - 1], pts[i]
+            m = max(1, int(hav(a, b, c, d) / 8))
+            for j in range(m):
+                f = (j + 0.5) / m; n += 1; k += self.has(a + (c - a) * f, b + (d - b) * f)
+        return k / n if n else 0
+def lot_lanes(ways, street, stop, door, opened, shut, under):
+    """-> [(flags, [(lat, lon)...])]"""
+    import heapq
+    G, X, U = LotGrid(opened), LotGrid(shut), LotGrid(under)
+    use = collections.Counter(q[0] for w in ways for q in w[0]); E = []; ends = {}
+    for wi, (p, ow, aisle, hid, alley) in enumerate(ways):      # one piece between each pair of junctions
+        s = 0
+        for i in range(1, len(p)):
+            r = p[i][0]
+            if i == len(p) - 1 or use[r] > 1 or r in street or r in stop or r in door:
+                q = [(a, b) for _, a, b in p[s:i + 1]]
+                L = sum(hav(*q[k - 1], *q[k]) for k in range(1, len(q)))
+                if L > 0.3 and X.share(q) < 0.5:
+                    k = []
+                    for ref, side in ((p[s][0], 0), (r, 1)):
+                        k.append(('s', ref, len(E), side) if ref in street else ('x', ref, len(E), side) if ref in stop else ref)   # a street or a barrier isn't a way through to the next lane
+                    lot = aisle or not hid and G.share(q) >= 0.5
+                    E.append([k[0], k[1], q, L, ow, lot, hid, alley, aisle])
+                s = i
+    def door_at(k, e, side):
+        if type(k) is tuple:
+            return k[0] == 's'
+        return k in door or U.has(*e[2][-1 if side else 0]) and not U.has(*e[2][0 if side else -1])     # goes in under a building
+    alive = [not e[7] for e in E]          # back lanes only where there's no other way in
+    def adj():
+        N = {}
+        for i, e in enumerate(E):
+            if alive[i]:
+                N.setdefault(e[0], []).append(i); N.setdefault(e[1], []).append(i)
+        return N
+    def ends_ok(k, i):
+        e = E[i]; return door_at(k, e, 1 if k == e[1] else 0)
+    def prune():      # dead ends that don't reach a car park or a street
+        N = adj(); q = [k for k, v in N.items() if len(v) == 1]
+        while q:
+            k = q.pop(); v = [i for i in N.get(k, ()) if alive[i]]
+            if len(v) != 1 or E[v[0]][5] or E[v[0]][0] == E[v[0]][1] or ends_ok(k, v[0]):
+                continue
+            alive[v[0]] = False; e = E[v[0]]; o = e[1] if e[0] == k else e[0]
+            if sum(alive[i] for i in N[o]) == 1:
+                q.append(o)
+    def parts():
+        N = adj(); seen = {}; C = []
+        for k0 in N:
+            if k0 in seen:
+                continue
+            seen[k0] = len(C); st = [k0]; es = set()
+            while st:
+                k = st.pop()
+                for i in N[k]:
+                    es.add(i)
+                    for o in E[i][:2]:
+                        if o not in seen:
+                            seen[o] = len(C); st.append(o)
+            C.append(es)
+        return N, seen, C
+    prune(); N, seen, C = parts()
+    # a car park with no way to a street: try the back lanes too
+    lone = set()
+    for es in C:
+        if any(E[i][5] for i in es) and not any(type(k) is tuple and k[0] == 's' for i in es for k in E[i][:2]):
+            for i in es:
+                lone.update(E[i][:2])
+    byn = {}
+    for i, e in enumerate(E):
+        if e[7]:
+            byn.setdefault(e[0], []).append(i); byn.setdefault(e[1], []).append(i)
+    st = list(lone); got = set(lone)
+    while st:
+        for i in byn.get(st.pop(), ()):
+            if not alive[i]:
+                alive[i] = True
+                for o in E[i][:2]:
+                    if o not in got:
+                        got.add(o); st.append(o)
+    prune(); N, seen, C = parts()
+    size = []
+    for es in C:
+        lot = sum(E[i][3] for i in es if E[i][5]); dr = any(k in door or U.has(*E[i][2][-1 if s else 0]) for i in es for s, k in enumerate(E[i][:2]) if type(k) is not tuple)
+        if lot < 25 and not dr:
+            for i in es:
+                alive[i] = False
+        size.append(min(700, 130 + 0.1 * lot))
+    N = adj()
+    src = {k for i, e in enumerate(E) if alive[i] and e[5] for k in e[:2]} | {k for k in N if type(k) is not tuple and (k in door or any(ends_ok(k, i) for i in N[k]))}
+    def reach(way):   # nearest car park to every point: way 0 either direction, 1 driving out of it, -1 driving in
+        D = {k: 0 for k in src if k in N}; P = {}; h = [(0, n, k) for n, k in enumerate(D)]; c = len(h); heapq.heapify(h)
+        while h:
+            d, _, k = heapq.heappop(h)
+            if d > D[k]:
+                continue
+            for i in N[k]:
+                e = E[i]
+                if not alive[i] or e[4] and (way == 1 and e[0] != k or way == -1 and e[1] != k):
+                    continue
+                o = e[1] if e[0] == k else e[0]
+                if d + e[3] < D.get(o, 9e9):
+                    D[o] = d + e[3]; P[o] = (i, k); c += 1; heapq.heappush(h, (D[o], c, o))
+        return D, P
+    D, _ = reach(0); must = set()
+    for w in (1, -1):                       # the shortest way in and the shortest way out always stay, however long
+        W, P = reach(w); best = {}
+        for k in W:
+            if type(k) is tuple and k[0] == 's' and W[k] < best.get(seen[k], (9e9,))[0]:
+                best[seen[k]] = (W[k], k)
+        for _, k in best.values():
+            while k in P:
+                i, k = P[k]; must.add(i)
+    for i, e in enumerate(E):
+        if alive[i] and not e[5] and i not in must and min(D.get(e[0], 9e9), D.get(e[1], 9e9)) > size[seen[e[0]]]:
+            alive[i] = False
+    prune()
+    N = adj()                                # loops that go nowhere (a turning circle at the end of a lane) hang on by one lane
+    term = lambda k: any(E[i][5] or ends_ok(k, i) for i in N[k])
+    T = {k: term(k) for k in N}; num = {}; low = {}; cnt = {}
+    for r in N:
+        if r in num or not T[r]:
+            continue
+        num[r] = low[r] = len(num); cnt[r] = 1; st = [(r, -1, iter(N[r]))]
+        while st:
+            k, via, it = st[-1]
+            for i in it:
+                if i == via:
+                    continue
+                o = E[i][1] if E[i][0] == k else E[i][0]
+                if o in num:
+                    low[k] = min(low[k], num[o])
+                else:
+                    num[o] = low[o] = len(num); cnt[o] = int(T[o]); st.append((o, i, iter(N[o]))); break
+            else:
+                st.pop()
+                if st:
+                    u = st[-1][0]; low[u] = min(low[u], low[k]); cnt[u] += cnt[k]
+                    if low[k] > num[u] and cnt[k] == 0:
+                        alive[via] = False; q = [k]; done = {k, u}
+                        while q:
+                            z = q.pop()
+                            for i in N[z]:
+                                alive[i] = False if i != via else alive[i]
+                                for o in E[i][:2]:
+                                    if o not in done:
+                                        done.add(o); q.append(o)
+    # what's left, joined into long lines
+    show = [i for i, e in enumerate(E) if alive[i] and not e[6]]
+    N = {}
+    for i in show:
+        N.setdefault(E[i][0], []).append(i); N.setdefault(E[i][1], []).append(i)
+    typ = lambda e: (e[4], e[8]); used = set(); out = []
+    def nxt(k, i):   # the one lane that carries on from here
+        v = N[k]
+        if type(k) is tuple or len(v) != 2 or v[0] == v[1]:
+            return None
+        o = v[0] if v[1] == i else v[1]
+        if o in used or typ(E[o]) != typ(E[i]) or E[i][4] and (E[i][1] == k) == (E[o][1] == k):
+            return None
+        return o
+    for i in show:
+        if i in used:
+            continue
+        used.add(i); e = E[i]; pts = list(e[2]); a, b = e[0], e[1]
+        for front in (0, 1):
+            j = i
+            while True:
+                k = a if front else b; o = nxt(k, j)
+                if o is None:
+                    break
+                used.add(o); f = E[o]; q = f[2]
+                if front:
+                    if f[1] == k: pts = q[:-1] + pts; a = f[0]
+                    else: pts = q[::-1][:-1] + pts; a = f[1]
+                else:
+                    if f[0] == k: pts = pts + q[1:]; b = f[1]
+                    else: pts = pts + q[::-1][1:]; b = f[0]
+                j = o
+        fl = (1 if e[4] else 0) | (0 if e[8] else 2) | (4 if type(a) is tuple and a[0] == 's' else 0) | (8 if type(b) is tuple and b[0] == 's' else 0)
+        out.append((fl, pts))
+    return out
+def lot_thin(p, tol):   # drop points that hardly bend the line (tol in metres)
+    if len(p) < 3:
+        return p
+    keep = [False] * len(p); keep[0] = keep[-1] = True; st = [(0, len(p) - 1)]; c = math.cos(math.radians(p[0][0]))
+    while st:
+        a, b = st.pop(); (y1, x1), (y2, x2) = p[a], p[b]; dx, dy = (x2 - x1) * c, y2 - y1; L = dx * dx + dy * dy; m, k = 0, 0
+        for i in range(a + 1, b):
+            px, py = (p[i][1] - x1) * c, p[i][0] - y1; t = max(0, min(1, (px * dx + py * dy) / L)) if L else 0
+            d = math.hypot(px - t * dx, py - t * dy) * 111320
+            if d > m:
+                m, k = d, i
+        if m > tol:
+            keep[k] = True; st += [(a, k), (k, b)]
+    return [q for q, z in zip(p, keep) if z]
+def add_lots():
+    raw = os.environ.get('RAWOSM', 'src.osm.pbf')
+    if not os.path.exists(raw):
+        print('Car parks: no Victoria download to read them from, so none this month', flush=True); return
+    import subprocess
+    t0 = time.time()
+    flt = lambda out, keys, *opt: subprocess.run(['osmium', 'tags-filter'] + list(opt) + [raw] + keys + ['-o', out, '--overwrite'], check=True)
+    flt('lots.osm.pbf', ['wr/amenity=parking']); flt('svc.osm.pbf', ['w/highway=service']); flt('sts.osm.pbf', ['w/highway=service,' + ','.join(sorted(LOT_ROADS))], '-R')
+    A = LotAreas(); A.apply_file('lots.osm.pbf', locations=True)
+    W = LotLanes(); W.apply_file('svc.osm.pbf', locations=True)
+    S = LotStreets({q[0] for w in W.ways for q in w[0]}); S.apply_file('sts.osm.pbf')
+    for f in ('lots.osm.pbf', 'svc.osm.pbf', 'sts.osm.pbf'):
+        os.remove(f)
+    rows = lot_lanes(W.ways, S.hit, W.stop, W.door, A.open, A.shut, A.under)
+    size = 0; nl = na = 0; km = [0, 0]
+    for fl, p in rows:
+        km[1 if fl & 2 else 0] += sum(hav(*p[i - 1], *p[i]) for i in range(1, len(p))) / 1000
+        c = cell(*p[len(p) // 2])
+        if c in cells:
+            s = zenc(lot_thin(p, 0.8)); cells[c].setdefault('pl', []).append([fl, s]); size += len(s) + 7; nl += 1
+    for q, a in A.open:
+        c = cell(*q[0])
+        if a >= 350 and c in cells:
+            g = lot_thin(q, 1.2)[:-1]
+            if len(g) >= 3:
+                s = zenc(g); cells[c].setdefault('pa', []).append(s); size += len(s) + 3; na += 1
+    print('Car parks: %d drawn, %d lanes (%.0f km of ways in, out and through, %.0f km of aisles), %.1f MB, in %.0f s' % (na, nl, km[1], km[0], size / 1e6, time.time() - t0), flush=True)
+try:
+    add_lots()
+except Exception as e:
+    print('Car parks step failed (road data is unaffected):', repr(e), flush=True)
+    old = 0
+    for (x, y), c in cells.items():          # last month's stay on the map
+        c.pop('pl', None); c.pop('pa', None)
+        try:
+            with open(os.path.join(OUT, 'c', '%d_%d.json' % (x, y)), encoding='utf-8') as f:
+                d = json.load(f)
+            c.update({k: d[k] for k in ('pl', 'pa') if k in d}); old += 'pl' in d
+        except Exception:
+            pass
+    print('last month\'s car parks kept in', old, 'squares', flush=True)
+
 # ---------------- Safety check: never replace good data with a half-empty build ----------------
 COUNTS = {'cells': len(cells), 'main roads': sum(len(c['m']) for c in cells.values()), 'streets': sum(len(c['s']) for c in cells.values()),
           'lights': sum(len(c['t']) for c in cells.values()), 'roundabouts': sum(len(c['r']) for c in cells.values()), 'cameras': sum(len(c['c']) for c in cells.values()),
