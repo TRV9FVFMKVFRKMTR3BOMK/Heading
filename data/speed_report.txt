@@ -1,4 +1,4 @@
-Speed limits from Transport Victoria speed zones: changed 3682, higher 4347, kept 76467, low 28, none 145913, school 4254, school60 152, set 119786, skip40 941, town100 473
+Speed limits from Transport Victoria speed zones: changed 3682, higher 4351, kept 76507, low 28, none 145924, school 4254, school60 152, set 119747, skip40 941, town100 473
 Listed: changed = lowered to the official limit. higher = official is higher, OSM kept. school60 = 60 beside a school on an 80 or faster road, OSM kept. low = official under 30, OSM kept. town100 = official 100 in a street grid, left blank.
 Counted only: set = blank filled in. school = official 40 (lowest of the day), OSM kept. skip40 = main road with no OSM limit and an official 40, left blank.
 changed	Kilmore - Lancefield Road	100 -> 60	-37.27744,144.73667
@@ -1712,6 +1712,7 @@ changed	High Street	70 -> 60	-37.68373,144.59492
 changed	High Street	70 -> 60	-37.68683,144.59901
 changed	High Street	70 -> 60	-37.68398,144.59526
 changed	High Street	70 -> 60	-37.69094,144.60453
+higher	Centre Road	kept 50 (official 60)	-38.05063,145.33936
 changed	Mascoma Street	60 -> 50	-37.71194,144.89298
 higher	Kings Road	kept 60 (official 70)	-37.69850,144.78095
 changed	Sneydes Road	70 -> 60	-37.89880,144.73990
@@ -1810,6 +1811,7 @@ changed	Nhill Road	100 -> 60	-36.44665,142.02181
 changed	Murchison Street	100 -> 60	-37.51182,145.73591
 changed	Riley Street	80 -> 60	-37.52233,142.04049
 changed	Echuca - Mitiamo Road	100 -> 60	-36.21117,144.23520
+higher	Old Baker Road	kept 80 (official 100)	-37.81634,145.45843
 changed	Bacchus Marsh Road	70 -> 60	-37.68598,144.48011
 changed	Thompsons Road	80 -> 50	-38.08103,145.26796
 higher	Ballarat West Link Road	kept 80 (official 100)	-37.51832,143.80325
@@ -4129,6 +4131,7 @@ higher	Reis Street	kept 40 (official 50)	-37.73847,144.80177
 higher	Entrance Road	kept 30 (official 100)	-38.31718,142.36532
 higher	The Briars	kept 20 (official 50)	-37.76091,145.33094
 changed	Lum Road	60 -> 50	-37.90158,145.18052
+higher	Graham Road	kept 80 (official 100)	-37.80953,145.43002
 higher	Ventnor Road	kept 10 (official 30)	-38.51746,145.11900
 higher	Barnard Street	kept 40 (official 50)	-36.72752,146.96068
 school60	Horseshoe Bend Road	kept 80 (official 60)	-38.22160,144.35641
@@ -5606,6 +5609,7 @@ higher	Higgs Lane	kept 80 (official 100)	-36.66483,143.88303
 higher	Inglewood-Salisbury Road	kept 50 (official 100)	-36.46132,143.92997
 higher	Noss Retreat Road	kept 60 (official 100)	-37.58233,141.40997
 changed	Greenham Street	60 -> 50	-37.92250,141.27912
+higher	Old Baker Road	kept 80 (official 100)	-37.81424,145.45652
 higher	Franklin Street	kept 40 (official 50)	-37.80821,144.96047
 higher	Willow Court	kept 40 (official 50)	-38.22882,146.42879
 higher	Lake Drive	kept 20 (official 50)	-36.10928,146.84957
