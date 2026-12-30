@@ -1704,6 +1704,313 @@ if SIGNALS:
             nped += 1
 print('intersection lights', nsig, 'pedestrian lights', nped, flush=True)
 
+# ==== 1.50: official lists that fill gaps in OpenStreetMap ====
+# Each is optional. If a list can't be fetched, the copy kept from the last build (data/official.json) is used, and without
+# that the build is OpenStreetMap alone, exactly as before. What was added or changed is written to data/lights_report.txt.
+#  - Victorian Traffic Signals (Transport Victoria open data, CC BY 4.0): every working set of lights, and whether it's at an
+#    intersection or a pedestrian crossing.
+#  - Manningham Traffic Calming Devices (Manningham City Council, CC BY 3.0 AU). No other Victorian council was found
+#    publishing its speed bumps (December 2026).
+#  - OpenStreetMap's own speed bumps that are drawn as a line or an area, or have two kinds in one tag: the download step
+#    only keeps the simple points.
+lights_report, OFFICIAL = [], {}
+def off_get(u, tries=3, wait=15):
+    import urllib.request
+    for t_ in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'heading-roads-build'}), timeout=45) as r:
+                return r.read()
+        except Exception as e:
+            print('  try %d failed: %s' % (t_ + 1, e), flush=True)
+            if t_ + 1 < tries:
+                time.sleep(wait)
+    return None
+def off_last(k):
+    try:
+        with open(os.path.join(OUT, 'official.json'), encoding='utf-8') as f:
+            return json.load(f).get(k) or []
+    except Exception:
+        return []
+def in_vic(la, lo):
+    return -39.3 < la < -33.9 and 140.9 < lo < 150.1
+
+def lights_list():   # [[kind, lat, lon, name, council], ...]
+    import csv, io
+    raw, src = None, os.environ.get('LIGHTS_CSV')
+    if src:
+        with open(src, 'rb') as f:
+            raw = f.read()
+    elif os.environ.get('NO_FETCH') != '1':
+        urls = []
+        d = off_get('https://opendata.transport.vic.gov.au/api/3/action/package_show?id=923af458-363d-469f-bc5e-84746a80b9a2')
+        try:
+            urls = [x['url'] for x in json.loads(d)['result']['resources'] if 'CSV' in (x.get('format') or '').upper()]
+        except Exception:
+            pass
+        for u in urls + ['https://opendata.transport.vic.gov.au/dataset/923af458-363d-469f-bc5e-84746a80b9a2/resource/1036a318-8867-4dc6-bd84-fc3bcd6cbdb9/download/victorian_traffic_signals.csv']:
+            raw = off_get(u)
+            if raw:
+                break
+    out = []
+    if raw:
+        rows = csv.DictReader(io.StringIO(raw.decode('utf-8-sig', 'replace')))
+        for r in rows:
+            r = {str(k or '').strip().upper().replace(' ', '_'): str(v or '').strip() for k, v in r.items()}
+            col = lambda *n: next((r[k] for q in n for k in r if k.startswith(q)), '')
+            try:
+                la, lo = float(col('LAT', 'Y')), float(col('LON', 'LNG', 'X'))
+            except ValueError:
+                continue
+            t = col('TYPE', 'SITE_TYPE').upper()
+            if in_vic(la, lo) and t:
+                out.append([t, round(la, 6), round(lo, 6), col('SITE_NAME', 'NAME'), col('MUNICIPAL', 'COUNCIL')])
+    need = 1 if src else 1500
+    if len(out) >= need:
+        return out, 'this month\'s list'
+    if raw is not None:
+        print('Official lights: only %d rows made sense, so that file isn\'t used' % len(out), flush=True)
+    return off_last('lights'), 'the list kept from last time'
+
+class Spots:
+    """Things on a grid of about 200 m, to find the ones within r metres (up to 200)."""
+    def __init__(self):
+        self.g = {}
+    def add(self, la, lo, v):
+        self.g.setdefault((int(la // 0.002), int(lo // 0.0026)), []).append((la, lo, v))
+    def find(self, la, lo, r):
+        a, b = int(la // 0.002), int(lo // 0.0026)
+        q = [(hav(p[0], p[1], la, lo), p[0], p[1], p[2]) for i in (-1, 0, 1) for k in (-1, 0, 1) for p in self.g.get((a + i, b + k), ())]
+        return sorted((x for x in q if x[0] <= r), key=lambda x: x[0])
+
+class RoadFinder:
+    """The nearest point on a road that's in the app's data, from the road lines round about."""
+    def near(self, la, lo, r, kinds='ms', word=None):
+        best = None
+        for k in {cell(la + a * 0.0006, lo + b * 0.0008) for a in (-1, 0, 1) for b in (-1, 0, 1)}:
+            c = cells.get(k)
+            if not c:
+                continue
+            kx, ky = 111320 * math.cos(math.radians(la)), 111320
+            for t in kinds:
+                for w in c.get(t, ()):
+                    f = w[2] if t == 'm' else w[1]
+                    if word and not re.sub(r'[^A-Z]', '', str(w[1] if t == 'm' else w[0]).upper()).startswith(word):
+                        continue
+                    for i in range(2, len(f), 2):
+                        ax, ay, bx, by = (f[i - 1] - lo) * kx, (f[i - 2] - la) * ky, (f[i + 1] - lo) * kx, (f[i] - la) * ky
+                        if min(ax, bx) > r or max(ax, bx) < -r or min(ay, by) > r or max(ay, by) < -r:
+                            continue
+                        dx, dy = bx - ax, by - ay
+                        l2 = dx * dx + dy * dy
+                        u = max(0, min(1, -(ax * dx + ay * dy) / l2)) if l2 else 0
+                        d = math.hypot(ax + u * dx, ay + u * dy)
+                        if d <= r and (best is None or d < best[0]):
+                            best = (d, la + (ay + u * dy) / ky, lo + (ax + u * dx) / kx)
+            # the point has to be on the road, so this is only as good as the road lines: within r metres or not at all
+        return best
+
+def add_lights():
+    global nsig, nped
+    L, src = lights_list()
+    OFFICIAL['lights'] = L
+    if not L:
+        print('Official traffic lights: none to be had this month, so OpenStreetMap\'s stay as they are', flush=True)
+        return
+    ours, junc, RF = Spots(), Spots(), RoadFinder()
+    for c in cells.values():
+        for e in c['t']:
+            ours.add(e[0], e[1], e)           # the entry itself, so its kind can be put right in place
+        for j in c['j']:
+            junc.add(j[0], j[1], [re.sub(r'[^A-Z]', '', str(x).upper()) for x in j[2]])
+    isped = lambda e: len(e) > 2 and e[2] == 1
+    INT = [q for q in L if q[0].startswith('INT')]
+    POS = [q for q in L if q[0].startswith('POS') or q[0].startswith('PED')]
+    IS, PS = Spots(), Spots()
+    for q in INT:
+        IS.add(q[1], q[2], q)
+    for q in POS:
+        PS.add(q[1], q[2], q)
+    n = collections.Counter(); tag = {}
+    def new(q, ped):
+        la, lo = q[1], q[2]
+        words = [x for x in (re.sub(r'[^A-Z]', '', w) for w in re.split(r'/| NR | BTW | AND |-| OF ', q[3].upper())) if len(x) > 2]   # 'MAIN NR PRYOR': it's on Main Road
+        def on_road(r):
+            p = words and RF.near(la, lo, r + 10, 'ms', words[0]) or None
+            if not p:
+                m_, s_ = RF.near(la, lo, r, 'm'), RF.near(la, lo, r, 's')
+                p = s_ if s_ and (not m_ or s_[0] + 10 < m_[0]) else m_
+            return p and p[1:]
+        if ped:
+            p = on_road(30)
+        else:                                 # at the junction with those names, or the nearest one
+            j = sorted(junc.find(la, lo, 60), key=lambda x: (-min(2, sum(any(z.startswith(w) for z in x[3]) for w in words)), x[0]))
+            j = [x for x in j if x[0] < 45 or any(z.startswith(w) for z in x[3] for w in words)]
+            p = (j[0][1], j[0][2]) if j else on_road(40)
+        if not p:
+            n['not near any road here'] += 1; lights_report.append('no road\t%s\t%s\t%.5f,%.5f' % (q[3], q[4], la, lo)); return
+        if any(d < 12 for d, *_ in ours.find(p[0], p[1], 20)):
+            n['already there'] += 1; return
+        e = [round(p[0], 5), round(p[1], 5)] + ([1] if ped else [])
+        bucket(cell(*p))['t'].append(e); ours.add(e[0], e[1], e); tag[id(e)] = 1
+        k = 'pedestrian lights added' if ped else 'intersection lights added'
+        n[k] += 1; lights_report.append('%s\t%s\t%s\t%.5f,%.5f' % (k[:-6] + ' ADDED', q[3], q[4], e[0], e[1]))
+    def turn(e, ped, q):
+        if ped:
+            e[2:] = [1]
+        else:
+            del e[2:]
+        k = 'made pedestrian' if ped else 'made intersection'
+        n[k] += 1; lights_report.append('%s\t%s\t%s\t%.5f,%.5f' % (k, q[3], q[4], e[0], e[1]))
+    taken = set()                             # our lights that an official intersection accounts for
+    for q in INT:
+        got = [x for x in ours.find(q[1], q[2], 90) if not isped(x[3])]
+        if got and got[0][0] > 45 and all(IS.find(x[1], x[2], 90)[0][3] is not q for x in got):
+            got = []; near_ = 1               # those belong to the next intersection along, which is on the list too
+        else:
+            near_ = 0
+        if got:
+            n['match'] += 1; taken.update(id(x[3]) for x in got if x[0] < 70); continue
+        ped = [x for x in ours.find(q[1], q[2], 45) if isped(x[3]) and not PS.find(x[1], x[2], 40)]   # ours, but as pedestrian lights, and the state has none there
+        if ped:
+            for x in ped:
+                turn(x[3], False, q); taken.add(id(x[3]))
+        else:
+            n['next to another set'] += near_; new(q, False)
+    for q in POS:
+        got = ours.find(q[1], q[2], 70)
+        if any(isped(x[3]) for x in got):
+            n['match'] += 1; continue
+        lone = [x for x in got if x[0] < 60 and id(x[3]) not in taken and not IS.find(x[1], x[2], 60)]   # ours says intersection, and the state has no intersection lights there
+        if lone:
+            for x in lone[:1]:
+                turn(x[3], True, q)
+            for x in lone[1:]:                # one crossing of a wide road, mapped as two sets
+                if hav(x[1], x[2], lone[0][1], lone[0][2]) < 30:
+                    turn(x[3], True, q)
+        elif got and got[0][0] < 30:
+            n['part of an intersection'] += 1
+        else:
+            new(q, True)
+    extra = sum(1 for c in cells.values() for e in c['t'] if id(e) not in tag and not IS.find(e[0], e[1], 120) and not PS.find(e[0], e[1], 120))
+    nsig = sum(1 for c in cells.values() for e in c['t'] if not isped(e)); nped = sum(1 for c in cells.values() for e in c['t'] if isped(e))
+    s = 'Official traffic lights (%s): %d intersections, %d pedestrian, %d other. ' % (src, len(INT), len(POS), len(L) - len(INT) - len(POS)) + ', '.join('%s %d' % (k, v) for k, v in n.most_common() if v) + '. Ours that the state doesn\'t list: %d (left alone)' % extra
+    lights_report.insert(0, s); print(s, flush=True)
+    print('intersection lights', nsig, 'pedestrian lights', nped, flush=True)
+
+BUMP_YES = re.compile(r'\bhumps?\b|\bbumps?\b|speedhump|cushion|raised|flat[ -]?top|plateau|\bplatform|wombat|watts|speed table', re.I)
+def bumps_osm():     # [[lat, lon, kind], ...] from the raw download
+    raw = os.environ.get('RAWOSM', 'src.osm.pbf')
+    if not os.path.exists(raw):
+        return []
+    import subprocess
+    subprocess.run(['osmium', 'tags-filter', raw, 'nw/traffic_calming', '-o', 'tc.osm.pbf', '--overwrite'], check=True)
+    KIND, seen, out = {'bump': 'bump', 'mini_bumps': 'bump', 'hump': 'hump', 'double_hump': 'hump', 'table': 'table', 'raised_crosswalk': 'table', 'cushion': 'cushion', 'dip': 'dip'}, collections.Counter(), []
+    def kind(t):
+        v = t.get('traffic_calming') or ''
+        seen[v] += 1
+        return next((KIND[x.strip()] for x in v.split(';') if x.strip() in KIND), None)
+    class TC(osmium.SimpleHandler):
+        def node(self, n_):
+            k = kind(n_.tags) if 'traffic_calming' in n_.tags else None
+            if k and n_.location.valid():
+                out.append((n_.location.lat, n_.location.lon, k))
+        def way(self, w):
+            k = kind(w.tags) if 'traffic_calming' in w.tags else None
+            if not k:
+                return
+            p = [(q.lat, q.lon) for q in w.nodes if q.location.valid()]
+            if len(p) < 2:
+                return
+            if p[0] == p[-1] and len(p) > 3:
+                m = (sum(x[0] for x in p[:-1]) / (len(p) - 1), sum(x[1] for x in p[:-1]) / (len(p) - 1))
+            else:
+                L_ = [0]
+                for i in range(1, len(p)):
+                    L_.append(L_[-1] + hav(*p[i - 1], *p[i]))
+                if L_[-1] > 60:      # a whole street tagged as having humps: no telling where they are
+                    seen['(whole street)'] += 1; return
+                h, i = L_[-1] / 2, 1
+                while i < len(p) - 1 and L_[i] < h:
+                    i += 1
+                f = (h - L_[i - 1]) / ((L_[i] - L_[i - 1]) or 1)
+                m = (p[i - 1][0] + (p[i][0] - p[i - 1][0]) * f, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * f)
+            out.append((m[0], m[1], k))
+    TC().apply_file('tc.osm.pbf', locations=True)
+    os.remove('tc.osm.pbf')
+    print('OpenStreetMap traffic calming, every kind:', ', '.join('%s %d' % x for x in seen.most_common(16)), flush=True)
+    return out
+def bumps_manningham():
+    raw, src = None, os.environ.get('BUMPS_JSON')
+    if src:
+        with open(src, 'rb') as f:
+            raw = f.read()
+    elif os.environ.get('NO_FETCH') != '1':
+        raw = off_get('https://data.gov.au/geoserver/manningham-traffic-calming-devices/wfs?request=GetFeature&typeName=ckan_9ab1b356_19e1_4954_85ca_6ee279dcdbe5&outputFormat=json', tries=2)
+    out, what = [], collections.Counter()
+    try:
+        fs = json.loads(raw)['features'] if raw else []
+    except Exception as e:
+        print('Manningham: that wasn\'t the file expected:', repr(e)[:120], flush=True); fs = []
+    if fs:
+        # The field that says what each device is isn't documented, so it's the one whose words name a hump or a cushion most often
+        cols = collections.Counter(k for f in fs for k, v in (f.get('properties') or {}).items() if isinstance(v, str) and BUMP_YES.search(v))
+        key = cols.most_common(1)[0][0] if cols else None
+        print('Manningham: %d devices, fields %s, kind read from %s' % (len(fs), ', '.join((fs[0].get('properties') or {}).keys())[:300], key), flush=True)
+        for f in fs:
+            v = str((f.get('properties') or {}).get(key) or '') if key else ''
+            what[v[:40]] += 1
+            if not BUMP_YES.search(v):
+                continue
+            g = f.get('geometry') or {}; pts = []
+            def walk(c):
+                if c and isinstance(c[0], (int, float)):
+                    pts.append((c[1], c[0]) if c[0] > 90 else (c[0], c[1]))
+                else:
+                    for x in c or ():
+                        walk(x)
+            walk(g.get('coordinates') or [])
+            pts = [p for p in pts if in_vic(*p)]
+            if pts:
+                out.append([round((min(p[0] for p in pts) + max(p[0] for p in pts)) / 2, 6), round((min(p[1] for p in pts) + max(p[1] for p in pts)) / 2, 6), 'cushion' if re.search('cushion', v, re.I) else 'table' if re.search('raised|flat|plateau|platform|wombat|table', v, re.I) else 'hump'])
+        print('Manningham kinds:', '; '.join('%s %d' % x for x in what.most_common(25)), flush=True)
+    return out or off_last('manningham')
+def add_bumps():
+    global nbump
+    have, RF, n = Spots(), RoadFinder(), collections.Counter()
+    for c in cells.values():
+        for b in c['b']:
+            have.add(b[0], b[1], None)
+    def put(la, lo, k, gap, road, who):
+        if cell(la, lo) not in cells:
+            return
+        if have.find(la, lo, gap):
+            n[who + ' already there'] += 1; return
+        if road:
+            p = RF.near(la, lo, road, 'ms')
+            if not p:
+                n[who + ' not on a road'] += 1; return
+            la, lo = p[1], p[2]
+            if have.find(la, lo, gap):
+                n[who + ' already there'] += 1; return
+        bucket(cell(la, lo))['b'].append([round(la, 5), round(lo, 5), k]); have.add(la, lo, None); n[who + ' added'] += 1
+    try:
+        for la, lo, k in bumps_osm():
+            put(la, lo, k, 9, 0, 'OpenStreetMap')
+    except Exception as e:
+        print('The rest of OpenStreetMap\'s bumps couldn\'t be read:', repr(e), flush=True)
+    M = bumps_manningham(); OFFICIAL['manningham'] = M
+    for la, lo, k in M:
+        put(la, lo, k, 20, 25, 'Manningham')
+    nbump = sum(len(c['b']) for c in cells.values())
+    s = 'Speed bumps now %d: ' % nbump + ', '.join('%s %d' % x for x in n.most_common())
+    lights_report.append(s); print(s, flush=True)
+for f_ in (add_lights, add_bumps):
+    try:
+        f_()
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        print(f_.__name__, 'failed (the rest of the road data is unaffected):', repr(e), flush=True)
+
 # ---------------- State view (data/wide.json): every main road and town in Victoria, simplified for the zoomed-out map ----------------
 # r: [class, [lat, lon, steps...]] in 1/10000 degree; class 3 freeway, 2 and 1 highways, 0 other main roads, 4 minor through roads
 # n: [name, length in km, line] for names along highways;  t: towns
@@ -2469,10 +2776,13 @@ with open(os.path.join(OUT, 'cameras_report.txt'), 'w', encoding='utf-8') as f:
     f.write('\n'.join(cam_report))
 with open(os.path.join(OUT, 'exits_report.txt'), 'w', encoding='utf-8') as f:
     f.write('\n'.join(exit_report))
-for nm_, rep_ in (('speed_report.txt', speed_report), ('names_report.txt', name_report)):
+for nm_, rep_ in (('speed_report.txt', speed_report), ('names_report.txt', name_report), ('lights_report.txt', lights_report)):
     if rep_:
         with open(os.path.join(OUT, nm_), 'w', encoding='utf-8') as f:
             f.write('\n'.join(rep_))
+if any(OFFICIAL.values()):      # kept so that a month when a list can't be fetched still has it
+    with open(os.path.join(OUT, 'official.json'), 'w', encoding='utf-8') as f:
+        json.dump(OFFICIAL, f, separators=(',', ':'), ensure_ascii=False)
 with open(os.path.join(OUT, 'cams.json'), 'w') as f:
     json.dump(ALLCAMS, f, separators=(',', ':'))
 ws = json.dumps(wide, separators=(',', ':'), ensure_ascii=False)
