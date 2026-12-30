@@ -1,4 +1,4 @@
-Road names checked against Vicmap Transport: differs 7389, fix 433, none 113821, same 227853
+Road names checked against Vicmap Transport: differs 7387, fix 431, none 113834, same 227910
 differs	Bridge Street West	(official: Bridge Street W)	-36.55495,145.96316
 differs	Gisborne - Kilmore Road	(official: Kilmore Road)	-37.47613,144.63658
 differs	Princes Highway Offramp	(official: Princes Highway)	-38.05094,144.39877
@@ -2248,7 +2248,7 @@ differs	Craigieburn Road East	(official: Craigieburn Road)	-37.60216,144.96867
 differs	Ballarat Road	(official: Western Highway)	-37.76049,144.75058
 differs	Craigieburn Road East	(official: Craigieburn Road)	-37.60625,145.00841
 differs	Main Road East	(official: Main Road E)	-37.74622,144.81655
-differs	Greensborough Bypass	(official: Greensborough Bypass Path)	-37.70060,145.09112
+differs	Greensborough Bypass	(official: Greensborough Bypass Path)	-37.70052,145.09115
 differs	West Gate Freeway (Local)	(official: West Gate Freeway)	-37.82447,144.85423
 differs	Princes Highway	(official: Dandenong Road)	-37.89035,145.08289
 differs	Princes Highway	(official: Dandenong Road)	-37.88928,145.08210
@@ -2573,7 +2573,6 @@ differs	Grant Crescent East	(official: Grant Crescent E)	-37.81285,145.21779
 differs	Heatherbrae Avenue East	(official: Heatherbrae Avenue E)	-37.81457,145.21858
 differs	Heatherbrae Avenue West	(official: Heatherbrae Avenue W)	-37.81457,145.21523
 differs	Grant Crescent West	(official: Grant Crescent W)	-37.81384,145.21338
-fixed	Klinesporn Place -> Klingsporn Place	(official: Klingsporn Place)	-37.10991,146.34006
 differs	Waverley Road Service Road	(official: Waverley Road)	-37.89039,145.17868
 differs	Princes Highway Service Road	(official: Princes Highway)	-38.19037,146.56317
 differs	Princes Highway Service Road	(official: Princes Highway)	-38.18984,146.56619
@@ -4304,7 +4303,6 @@ differs	Pip Street	(official: Diamond Parade)	-38.12066,145.19339
 differs	Pullsman Track	(official: Pullmans Track)	-37.10895,145.13929
 differs	Geelong Road East	(official: Geelong Road E)	-38.27504,144.49334
 differs	Geelong Road East	(official: Geelong Road E)	-38.27499,144.49284
-differs	Collison Road	(official: Collisons Lane)	-37.09576,143.46072
 differs	Hollands Lane	(official: Porcupine Lane)	-37.12166,143.44343
 differs	F2 Track	(official: F3 Road)	-37.29812,143.35474
 differs	Driftwood Street	(official: Saltmist Place)	-38.25626,144.50997
@@ -5595,7 +5593,7 @@ differs	Lake Edge Crescent	(official: Shoreline Place)	-36.00202,146.03048
 differs	Creswick Lawrence Road	(official: Lawrence - Glengower Road)	-37.30094,143.91057
 differs	Wheelers Bridge	(official: Creswick - Lawrence Road)	-37.32275,143.89167
 differs	Humffray Street	(official: Luscombe Lane)	-37.17870,143.40584
-differs	Slaughterhouse Road	(official: Thomsons Road)	-37.17118,143.41102
+differs	Slaughterhouse Road	(official: Thomsons Road)	-37.17113,143.41090
 fixed	Breretons Lane -> Brerreton Lane	(official: Brerreton Lane)	-37.10677,143.46101
 differs	Pit Road	(official: Granite Flat Road)	-36.24342,143.14668
 differs	Mulquinneys Road	(official: Mulquiny Road)	-36.26798,143.15043
@@ -5999,6 +5997,8 @@ differs	Bartholomew Circuit	(official: Paige Avenue)	-38.17616,146.50263
 differs	Pound Road East	(official: Pound Road E)	-38.59354,146.77580
 differs	Pound Road East	(official: Pound Road E)	-38.59595,146.79423
 differs	Little Court	(official: Aces Avenue)	-37.91934,144.10357
+differs	Bullock Link Extension	(official: Last Creek Track)	-37.99555,145.86812
+differs	Ganes Road	(official: Ganes Access)	-38.51959,143.39885
 fixed	Wilgaming Drive -> Wilgarning Drive	(official: Wilgarning Drive)	-36.43357,145.40408
 fixed	Willsons Road -> Wilsons Road	(official: Wilsons Road)	-37.86843,145.64010
 fixed	Gibbert Road -> Gibbett Road	(official: Gibbett Road)	-38.67702,146.23615
@@ -6061,7 +6061,6 @@ fixed	Allarddyces Road -> Allardyces Road	(official: Allardyces Road)	-37.98533,
 fixed	Murheads Road -> Muirheads Road	(official: Muirheads Road)	-38.41560,143.04728
 fixed	Ibis Road -> Ibbs Road	(official: Ibbs Road)	-38.30666,143.10950
 fixed	Poluters Lane -> Poulters Lane	(official: Poulters Lane)	-37.36667,144.96415
-fixed	Morns Lane -> Morris Lane	(official: Morris Lane)	-37.09591,143.50128
 fixed	Mcleod Street -> Macleod Street	(official: Macleod Street)	-36.17025,145.87761
 fixed	Wilkscha Road -> Wilkschs Road	(official: Wilkschs Road)	-36.12148,141.62761
 fixed	McCauliffes Road -> McAuliffes Road	(official: Mcauliffes Road)	-38.13513,141.99299
