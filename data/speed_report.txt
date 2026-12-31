@@ -1,4 +1,4 @@
-Speed limits from Transport Victoria speed zones: changed 3671, higher 4326, kept 75359, low 28, none 145953, school 4184, school60 152, set 121012, skip40 985, town100 471
+Speed limits from Transport Victoria speed zones: changed 3671, higher 4326, kept 75364, low 28, none 149706, school 4184, school60 152, set 121012, skip40 985, town100 471
 Listed: changed = lowered to the official limit. higher = official is higher, OSM kept. school60 = 60 beside a school on an 80 or faster road, OSM kept. low = official under 30, OSM kept. town100 = official 100 in a street grid, left blank.
 Counted only: set = blank filled in. school = official 40 (lowest of the day), OSM kept. skip40 = main road with no OSM limit and an official 40, left blank.
 changed	Kilmore - Lancefield Road	100 -> 60	-37.27744,144.73667
@@ -1467,7 +1467,7 @@ changed	Sybella Avenue	100 -> 80	-38.21474,145.49741
 higher	Ballarat West Link Road	kept 80 (official 100)	-37.52011,143.80244
 changed	Grantulla Road	70 -> 60	-37.90012,145.39607
 higher	Lower Plenty Road	kept 40 (official 60)	-37.73410,145.08038
-higher	Lower Plenty Road	kept 40 (official 60)	-37.73438,145.07980
+higher	Lower Plenty Road	kept 40 (official 60)	-37.73443,145.07977
 changed	Midland Highway	100 -> 80	-37.35495,144.10250
 changed	Upper Goulburn Road	100 -> 80	-37.09568,145.13405
 changed	Upper Goulburn Road	100 -> 60	-37.09173,145.10545

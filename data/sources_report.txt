@@ -6,26 +6,16 @@ Speed signs: 107955 in the file, 89209 used. another kind 16835, another name fo
   sample: {"road_authority_other": null, "road_name": "DANDENONG VALLEY", "variable_time_2_from": null, "comments": null, "sign_size": "R4-1B (600 x 800)", "date_sign_inspected": null, "distance": null, "dot_surveillance_office_name": null, "state_electorate": null, "elafent_hash": "fb62efa267a7f8717a268734d65f22eaf9dee1ac", "_typename": "494871008950-speed-signs", "variable_time_1_to": null, "bearing": "0", "intersection_road_type": null, "latitude": -37.9581985473633, "lga": null, "new_limit_sign_status": "No", "variable_time_2_to": null, "postcode": null, "speed_sign_change_request_id": null, "variab
 Limits: 30 raised to the official one because of a newer sign. Left as they were: no sign on it 2208, a sign agrees with the lower limit 1146, sign is no newer than the map 864, signs say something else 78
 Limits, short stretches that differ from the road each side of them: evened out (official) 449, the official list agrees with it 342, evened out (short) 184, a sign agrees with it 26, left 8
-Speed signs: 9544 places where a limit changes, 15249 signs near them. Bearing read as the way the sign faces (73% fit, the other way 26%)
-Speed signs: 12303 kept where the limit changes, in 22 s
-  level crossing added at -38.09955,145.72726
+Speed signs: 9604 places where a limit changes, 15248 signs near them. Bearing read as the way the sign faces (73% fit, the other way 26%)
+Speed signs: 12302 kept where the limit changes, in 19 s
   level crossing added at -36.30750,142.47155
   level crossing added at -36.32539,142.49966
   level crossing added at -36.01869,145.46004
   level crossing added at -37.46957,143.63842
-  level crossing added at -37.75937,144.96112
-  level crossing added at -37.76241,144.96056
-  level crossing added at -37.76495,144.99705
-  level crossing added at -37.77585,144.95840
-  level crossing added at -37.78228,144.99808
-  level crossing added at -37.86771,144.83452
-  level crossing added at -38.13084,145.84906
   level crossing added at -38.25351,141.60918
   level crossing added at -37.86062,141.79314
   level crossing added at -38.23117,144.07441
-  level crossing added at -36.15591,146.61164
   level crossing added at -34.26071,142.17991
-  level crossing added at -35.52563,143.68939
   level crossing added at -35.70848,143.88838
   level crossing added at -35.70821,143.08399
   level crossing added at -35.86350,145.49482
@@ -34,20 +24,11 @@ Speed signs: 12303 kept where the limit changes, in 22 s
   level crossing added at -36.22004,145.43203
   level crossing added at -36.21138,142.03487
   level crossing added at -36.39999,144.22548
-  level crossing added at -36.57270,143.86996
   level crossing added at -36.64992,144.41339
   level crossing added at -36.65025,144.20477
-  level crossing added at -37.49897,143.72728
-  level crossing added at -37.66462,142.27429
-  level crossing added at -37.70603,145.10991
   level crossing added at -37.69411,142.15859
   level crossing added at -37.71776,142.07261
-  level crossing added at -37.84478,145.07586
-  level crossing added at -37.86643,144.82356
-  level crossing added at -37.93849,145.03663
-  level crossing added at -38.14142,145.12659
   level crossing added at -38.23786,144.20400
-  level crossing added at -38.23660,142.91400
   roundabout added at -37.62398,144.93526
   roundabout added at -37.64945,145.05889
   roundabout added at -37.65002,145.05527
@@ -88,18 +69,23 @@ Speed signs: 12303 kept where the limit changes, in 22 s
   roundabout added at -38.38877,145.17290
   roundabout added at -38.39718,145.10420
   roundabout added at -38.06353,145.28743
-Gates on roads: 4858. OSM gates not on a road here 17467, Vicmap gates not on a road here 14706, roundabouts already there 6456, Vicmap gates added 2725, OSM gates added 2133, crossings already there 1783, crossings not on a road at ground level 671, roundabouts added 265, Vicmap gates already there 259, roundabouts not at a junction 133, crossings with no railway there now 93, OSM gates already there 89, level crossings added 41, roundabouts now lights 30, mini-roundabouts, left off 1. Vicmap had: gate 18951, roundabout 6915, level_crossing 2588. 20 s
+Gates on roads: 4935. OSM gates not on a road here 17566, Vicmap gates not on a road here 14659, roundabouts already there 6456, Vicmap gates added 2769, OSM gates added 2166, crossings already there 1795, crossings not on a road at ground level 655, roundabouts added 265, Vicmap gates already there 262, roundabouts not at a junction 133, crossings with no railway there now 97, OSM gates already there 90, roundabouts now lights 30, level crossings added 21, crossings on foot, the road stops at the railway 20, mini-roundabouts, left off 1. Vicmap had: gate 18951, roundabout 6915, level_crossing 2588. 15 s
 Manningham humps: the list of files is not to be had (the answer was 503)
   Manningham: https://data.gov.au/geoserver/manningham-traffic-calming-devices/wfs?service=WFS&version=1.0.0&request=GetFeat: the answer was 503
 Manningham humps: 0 in the list. 
-Bump signs in street photos: 12024 in 41130 map pieces (ok 41122, fail 8), 1485 s. warning--road-bump--g2 9362, warning--road-bump--g3 2255, warning--road-bump--g1 374, warning--road-bump-with-speed-limit--g1 31, information--road-bump--g1 2 (<urlopen error [Errno 101] Network is unreachable>)
-Speed bumps now 21471. From signs: photos already there 6401, photos added 3994, photos not beside a road 1052, photos on a main road, left out 496, OpenStreetMap signs already there 1, OpenStreetMap signs not beside a road 0
+Bump signs in street photos: last time's 11943 used again, 0 days old
+Speed bumps now 20416. From signs: photos already there 3980, photos, two signs for one hump 3650, photos added 2930, photos not beside a road 1049, photos on a main road, left out 334, OpenStreetMap signs already there 1, OpenStreetMap signs not beside a road 0, OpenStreetMap signs, two signs for one hump 0
 Emergency markers: 3811 (0 rows left out)
   e.g. ["BEN114", -36.5537, 145.98617, "Lake Benalla", "Benalla", "Fawckner Dr and Nunn St", "Travel south 135 m Follow Trail to Jaycee Island access via Counil Carpark at Skatepark|Then south-east 180 m travel Past Skate Park on Gravel Road Arrive at Billabong"]
   low bridge not placed: MUMMUM MULLUM TUNNEL 4.6 m -37.80446,145.20448
 Low bridges: 98 of 1238 placed. higher than 4.6 m 1138, twice 1, not on a road here 1
+  Road_Width_and_Number_of_Lanes: the layer answers {"code": 499, "message": "Token Required", "messageCode": "GWM_0003", "details": ["Token Required"]}
+  Road_Width_and_Number_of_Lanes: no record numbers: {"error": {"code": 499, "message": "Token Required", "messageCode": "GWM_0003", "details": ["Token Required"]}}
+  Lane counts: https://opendata.arcgis.com/api/v3/datasets/24ccad5c745e4addabfcfb32c400ee83_0/downloads/d: the answer was 500
+  Lane counts: https://opendata.arcgis.com/datasets/24ccad5c745e4addabfcfb32c400ee83_0.geojson: the answer was 403
 Lane counts: the state's list is not to be had, so only OpenStreetMap's are used
-Hills: 40 map squares read, 0 missing. 3933357 heights along 374480 roads
-AR: 374480 roads, 9133 on bridges or in tunnels. Main roads and collectors with a lane count 61932, without 53015
-AR files: 8.1 MB in 41 s
-House numbers: 2353 squares asked for in 1191 s (way 1). addresses read 3871599, numbers on roads the map knows 3806860, done 2353. 2816001 numbers written. In all 2353 squares, 14.7 MB
+Hills: 42 map squares read, 0 missing. 3981214 heights along 378490 roads
+AR, kept from last time: 1 roads' lane counts
+AR: 378490 roads, 9202 on bridges or in tunnels. Main roads and collectors with a lane count 62519, without 53702
+AR files: 8.3 MB in 70 s
+House numbers: 67 squares asked for in 13 s (way 1). done 67, numbers on roads the map knows 1, addresses read 1. 1 numbers written. In all 2420 squares, 14.7 MB

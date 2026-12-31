@@ -1,4 +1,4 @@
-Road names checked against Vicmap Transport: differs 7340, fix 427, none 113842, same 227970
+Road names checked against Vicmap Transport: differs 7387, fix 429, none 114908, same 230478
 differs	Bridge Street West	(official: Bridge Street W)	-36.55495,145.96316
 differs	Gisborne - Kilmore Road	(official: Kilmore Road)	-37.47613,144.63658
 differs	Princes Highway Offramp	(official: Princes Highway)	-38.05094,144.39877
@@ -455,6 +455,8 @@ differs	Darlington-Camperdown Road	(official: Darlington Road)	-38.20887,143.108
 differs	Ballarat - Carngham Road	(official: Beaufort - Carngham Road)	-37.58105,143.58394
 differs	Chiltern - Howlong Road	(official: River Road)	-35.99187,146.62049
 differs	Chiltern - Howlong Road	(official: River Road)	-35.99363,146.62056
+differs	Chiltern - Howlong Road	(official: River Road)	-35.98893,146.62100
+differs	Chiltern - Howlong Road	(official: River Road)	-35.98832,146.62138
 differs	Chiltern - Howlong Road	(official: River Road)	-35.99111,146.62025
 differs	Chiltern - Howlong Road	(official: River Road)	-35.99052,146.62022
 differs	McCallums Creek Road	(official: Dunach - Eddington Road)	-37.13374,143.77009
@@ -737,7 +739,9 @@ differs	Drummond Street South	(official: Drummond Street S)	-37.56089,143.84742
 differs	Doveton Street South	(official: Doveton Street S)	-37.56708,143.85381
 differs	Drummond Street North	(official: Drummond Street N)	-37.55817,143.84794
 differs	Swan Hill Bridge	(official: Swan Hill Road)	-35.33802,143.56231
+differs	Barooga Road	(official: Barooga - Cobram Road)	-35.91360,145.68761
 differs	Barooga Road	(official: Barooga - Cobram Road)	-35.91639,145.67066
+differs	Vermont Street	(official: Barooga - Cobram Road)	-35.91360,145.68761
 differs	Blake Street	(official: Elizabeth Street)	-36.04860,145.20384
 differs	Doveton Street South	(official: Doveton Street S)	-37.56591,143.85402
 differs	Drummond Street South	(official: Drummond Street S)	-37.57478,143.84490
@@ -774,6 +778,8 @@ differs	Watson Street	(official: Wallan - Whittlesea Road)	-37.41886,145.00237
 differs	Watson Street	(official: Wallan - Whittlesea Road)	-37.41890,145.00154
 differs	Watson Street	(official: Wallan - Whittlesea Road)	-37.41902,145.00285
 differs	Watson Street	(official: Wallan - Whittlesea Road)	-37.41906,145.00203
+differs	Silver City Highway	(official: Sandwych Street)	-34.10652,141.92200
+differs	Silver City Highway	(official: Armstrong Avenue)	-34.10612,141.92328
 differs	Doyles Road (Shepparton Alternative Route)	(official: Doyles Road)	-36.39332,145.43177
 differs	Melrose Drive	(official: Wirraway Road)	-37.71428,144.89175
 differs	Melrose Drive	(official: Melrose - Tullamarine In Ramp On)	-37.71443,144.89219
@@ -984,6 +990,7 @@ differs	Pound Road West	(official: Pound Road W)	-38.02667,145.24302
 differs	Pound Road West	(official: Pound Road W)	-38.02683,145.24197
 differs	Traralgon - Maffra Road	(official: Main Street)	-38.06871,146.61616
 differs	Western Freeway	(official: Western Highway)	-37.47644,143.67469
+differs	Pooncarie Road	(official: Wentworth Street)	-34.09318,141.91983
 differs	High Street	(official: South Gippsland Highway)	-38.10448,145.28192
 differs	Beechworth-Wodonga Road	(official: Yackandandah Road)	-36.27510,146.80379
 differs	Yackandandah-Wodonga Road	(official: High Street)	-36.30821,146.83128
@@ -1204,6 +1211,7 @@ differs	Princes Freeway	(official: Princes Highway)	-38.04616,144.40458
 differs	Western Port Highway	(official: Dandenong - Hastings Road)	-38.25439,145.21328
 differs	Western Port Highway	(official: Dandenong - Hastings Road)	-38.19330,145.21714
 differs	Midland Highway	(official: Mansfield Road)	-36.58662,145.96078
+differs	Cary Street	(official: Sturt Highway)	-34.57445,142.73898
 differs	Westall Road Extension	(official: Westall Road Ex)	-37.96659,145.13499
 differs	Westall Road Extension	(official: Westall Road Ex)	-37.96510,145.13491
 differs	Westall Road Extension	(official: Westall Road Ex)	-37.96567,145.13502
@@ -1213,6 +1221,7 @@ differs	Swan Hill Bridge	(official: Swan Hill Road)	-35.33769,143.56286
 differs	Great Ocean Road	(official: Collingwood Street)	-38.74871,143.67047
 differs	Great Ocean Road	(official: Collingwood Street)	-38.74107,143.67598
 differs	Doyles Road (Shepparton Alternative Route)	(official: Doyles Road)	-36.39996,145.43178
+differs	Vermont Street	(official: Nangunia Street)	-35.91104,145.69200
 differs	Main Avenue South	(official: Main Avenue S)	-34.17145,142.05857
 differs	Mallee Highway	(official: Gregory Street)	-35.07189,142.31505
 differs	Mallee Highway	(official: Gregory Street)	-35.07187,142.31716
@@ -1316,6 +1325,7 @@ differs	Main Street	(official: Princes Highway)	-37.82592,147.63952
 differs	Riverine Street	(official: Bullumwaal Road)	-37.81675,147.61756
 differs	Riverine Street	(official: Bullumwaal Road)	-37.81587,147.61723
 differs	Riverine Street	(official: Bullumwaal Road)	-37.81675,147.61756
+differs	Silver City Highway	(official: Armstrong Avenue)	-34.10647,141.92226
 differs	Murray Street East	(official: Murray Street E)	-38.33916,143.59311
 differs	Murray River Road	(official: Brooke Street)	-36.12637,147.98688
 differs	Tyers - Thompson Valley Road	(official: Thomson Valley Road)	-37.95105,146.38905
@@ -1449,6 +1459,7 @@ differs	Murray Street East	(official: Murray Street E)	-38.33916,143.59311
 differs	Princes Way	(official: Princes Highway)	-38.16122,145.92477
 differs	Murray Valley Highway	(official: King George Street)	-35.79872,144.20770
 differs	Wodonga-Yackandandah Road	(official: Isaacs Avenue)	-36.30298,146.85363
+differs	Barooga-Tocumwal Road	(official: Barooga Road)	-35.82208,145.57979
 differs	Melbourne Road	(official: Sunraysia Highway)	-36.63523,143.26308
 differs	Ballan - Daylesford Road	(official: Vincent Street)	-37.34642,144.14179
 differs	Attkins Avenue	(official: Aitken Avenue)	-36.35957,142.97058
@@ -2341,6 +2352,7 @@ differs	Bridge Street West	(official: Bridge Street W)	-36.55622,145.97152
 differs	Bridge Street West	(official: Bridge Street W)	-36.55573,145.96779
 differs	Princes Highway	(official: Dandenong Road)	-37.90844,145.11789
 differs	Princes Highway	(official: Dandenong Road)	-37.90915,145.11872
+differs	Pooncarie Road	(official: Wentworth Street)	-34.09921,141.92143
 differs	Manningham Road West	(official: Manningham Road W)	-37.76013,145.07882
 differs	Doncaster Road	(official: Eastern In - Doncaster Ramp Of)	-37.78883,145.10262
 differs	Main Road	(official: Heidelberg - Kinglake Road)	-37.63827,145.19380
@@ -2664,6 +2676,7 @@ differs	Fitzgibbons Road	(official: Fitzgibbons Road Ex)	-38.12694,146.50872
 differs	Baillieu Street West	(official: Baillieu Street W)	-38.60902,145.58058
 differs	Paradise Falls Road	(official: Paradise Falls Track)	-36.87059,146.46414
 differs	Dowling Street	(official: Haydens Bog Road)	-37.14634,148.88009
+differs	Willowbank Road Link	(official: Kiewa Street)	-36.09669,146.91267
 differs	Boronia Road Service Road	(official: Boronia Road)	-37.85125,145.23962
 differs	Burton Crescent	(official: Burton View)	-37.76957,144.89730
 differs	Mountain Highway Service Road	(official: Mountain Highway)	-37.84396,145.24676
@@ -3397,6 +3410,7 @@ differs	Octavious Street	(official: Octavius Street)	-36.11654,146.88377
 differs	Doyles Road	(official: Dennys Lane)	-36.54162,145.36436
 differs	Forrest Mars Avenue	(official: South Street)	-36.11587,146.87900
 differs	Stanhope Street South	(official: Stanhope Street S)	-36.10447,146.67725
+differs	Clarke Street West	(official: Clarke Street W)	-35.98405,146.61927
 differs	Trewins Road	(official: Trewins Track)	-38.22001,146.70985
 differs	Fancourt Street	(official: Cree Street)	-36.74854,145.56333
 differs	Boundary Road South	(official: Boundary Road S)	-36.76159,145.56561
@@ -3821,6 +3835,8 @@ differs	Cowra Avenue Extension	(official: Cowra Avenue Ex)	-34.26824,142.10148
 differs	Cowra Avenue Extension	(official: Cowra Avenue Ex)	-34.25959,142.11196
 differs	Calder Highway	(official: Jacaranda Street)	-34.31594,142.18664
 differs	Calder Highway	(official: Jacaranda Street)	-34.31471,142.18664
+differs	Wilga Road South	(official: Wilga Road S)	-34.18307,142.22644
+differs	Pitman Avenue	(official: Pitman Avenue W)	-34.16842,142.18004
 differs	Vine Avenue South	(official: Vine Avenue)	-36.73572,142.21014
 differs	Cassia Street North	(official: Cassia Street N)	-34.30323,142.21449
 differs	Muller Street	(official: Sallmann Lane)	-36.45104,142.03512
@@ -3859,10 +3875,12 @@ differs	Waterfalls Street	(official: Church Street)	-38.48101,142.97963
 differs	Merrivale Drive	(official: Wellington Street)	-38.38412,142.47237
 differs	Lenehans Road	(official: Blackwood Road)	-38.33075,142.32471
 differs	Lane's Lane	(official: Lanes Lane)	-38.32850,142.40251
+differs	Gol Gol North Road	(official: Wood Street)	-34.17841,142.22715
 differs	Senigum Road	(official: Senigum Track)	-36.27388,146.68928
 differs	Clyde Road	(official: Latham Road)	-36.10008,144.71582
 differs	Willunga Court	(official: Illawarra Drive)	-36.13151,144.72966
 differs	Abbey Court	(official: Kerferd Street)	-36.13946,144.75966
+differs	Blair Street South	(official: Blair Street S)	-36.11564,144.75522
 differs	Victor Spur Road	(official: Victor Spur Track)	-37.62052,146.34493
 differs	Western Highway Service Road	(official: Western Highway)	-37.56379,143.93553
 differs	Leviathan Road	(official: Rifle Range Road)	-37.07253,142.79185
@@ -4352,10 +4370,14 @@ differs	Main Street Service Road	(official: Main Street)	-37.84236,147.59128
 differs	Main Street Service Road	(official: Main Street)	-37.83860,147.59588
 differs	Shephard Road	(official: Shepard Road)	-35.60654,144.07947
 fixed	Cockroft Road -> Cockcroft Road	(official: Cockcroft Road)	-35.59434,144.01475
+fixed	Neils Lane -> Neil Lane	(official: Neil Lane)	-35.49006,143.98366
 differs	Old Government Road Track	(official: Old Government Road)	-37.99573,146.39742
 differs	Jamieson Street	(official: Fairy Street)	-38.37800,142.48209
 differs	Simpson Street	(official: Raglan Parade)	-38.38425,142.51360
 fixed	Jefferys Road -> Jeffreys Road	(official: Jeffreys Road)	-36.04029,143.85408
+differs	Mines Forest Road	(official: Royds Creek Road)	-37.42009,149.81858
+differs	Mines Forest Road	(official: Mines Road)	-37.42169,149.81929
+differs	Royds Creek Forest Road	(official: Royds Creek Road)	-37.42547,149.81781
 differs	Fairhaven Road	(official: Fairhaven Drive)	-37.55771,149.75589
 differs	Borung - Charlton Road	(official: Charlton - Borung Road)	-36.27741,143.70922
 differs	Foleys Hill Road	(official: Parrys Road)	-36.39172,143.44644
@@ -4424,6 +4446,7 @@ differs	Charter Road East	(official: Charter Road E)	-37.58063,144.70078
 differs	Gap Road Service Lane	(official: Gap Road)	-37.57865,144.71036
 differs	Bridgman Road	(official: Briggs Road)	-36.83213,144.45855
 differs	Vineyard Road Service Lane	(official: Vineyard Road)	-37.58784,144.71529
+differs	Wyse Street	(official: Lindsay Avenue)	-36.07495,146.90844
 differs	Kimbolton - Axedale Road	(official: Strathfieldsaye Road)	-36.85279,144.50500
 differs	Hawkins Road	(official: Mountain Crescent)	-37.80242,145.36720
 differs	Sheffield Road North	(official: Sheffield Road)	-37.80772,145.36208
@@ -4487,6 +4510,7 @@ differs	Panton Street	(official: Mimosa Street)	-36.78574,144.24797
 differs	Heatherton Road Service Road	(official: Heatherton Road)	-37.97456,145.25308
 differs	Bittern Drive	(official: Amalfi Drive)	-37.97655,145.24362
 differs	MacKenzie Street West	(official: Mackenzie Street W)	-36.79312,144.23118
+differs	Murray Street	(official: East Barham Road)	-35.63078,144.13316
 fixed	Katy Ryan Road -> Katy Ryans Road	(official: Katy Ryans Road)	-37.60723,143.89531
 differs	Lyons Road South	(official: Lyons Road S)	-37.60633,143.93087
 differs	Hogarths Road	(official: Hogarths Road E)	-37.65049,143.93588
@@ -4522,6 +4546,7 @@ differs	Port Phillip Road	(official: Davey Road)	-37.41946,143.93677
 differs	St Georges Road	(official: St Georges Street)	-37.43543,143.91019
 differs	Adams Road	(official: Adams Street)	-38.32820,143.07452
 differs	Adams Road	(official: Adams Street)	-38.32790,143.07464
+differs	William Street	(official: William Street S)	-34.10703,141.92556
 differs	Railway Place East	(official: Railway Place E)	-37.78029,144.92639
 differs	Main Avenue North	(official: Main Avenue N)	-34.15718,142.06165
 differs	Chaffey Park Drive West	(official: Chaffey Park Drive)	-34.16351,142.06095
@@ -4531,6 +4556,7 @@ differs	Swansea Road Service Road	(official: Swansea Road)	-37.80740,145.34840
 differs	York Road Service Road	(official: York Road)	-37.79619,145.37722
 differs	Mount Delusion Track	(official: Mt Delusion Road)	-37.24375,147.54093
 differs	Mount Gingee Munjie Track	(official: Highview Court)	-37.19261,147.57814
+differs	Jerilderie Street North	(official: Jerilderie Street N)	-35.81207,145.56854
 differs	Russell Street	(official: Russell Street Ex)	-37.81766,144.97040
 differs	Wyndham Street Service Road	(official: Wyndham Street)	-36.39704,145.39604
 differs	Wyndham Street Service Road	(official: Wyndham Street)	-36.39991,145.39545
@@ -4546,6 +4572,7 @@ differs	Nell Street West	(official: Nell Street W)	-37.70694,145.07856
 differs	Como Parade West	(official: Como Parade W)	-37.99815,145.08152
 differs	Maroondah Highway Service Road	(official: Maroondah Highway)	-37.78322,145.28114
 differs	Dunstone Lane	(official: Piangil West Road)	-35.02666,143.17499
+differs	Church Street	(official: Speewa Road)	-35.17317,143.39935
 differs	Zealandia Road East	(official: Zealandia Road E)	-37.77931,145.28811
 differs	Zealandia Road East	(official: Zealandia Road E)	-37.77993,145.28673
 differs	Yaldwyn Street	(official: Yaldwyn Street W)	-37.24583,144.45385
@@ -4564,6 +4591,7 @@ differs	Creek Street North	(official: Creek Street N)	-36.76298,144.27398
 differs	Creek Street South	(official: Creek Street S)	-36.76470,144.27219
 differs	Creek Street South	(official: Creek Street S)	-36.76219,144.27617
 differs	Creek Street South	(official: Creek Street S)	-36.76347,144.27406
+differs	Barooga Street North	(official: Barooga Street N)	-35.81091,145.56728
 differs	Johnsons Road Extension	(official: Johnsons Road Ex)	-38.42180,143.60969
 differs	Raglan Place East	(official: Raglan Place E)	-36.78850,144.50249
 fixed	Shephard Lane -> Shepheards Lane	(official: Shepheards Lane)	-36.75673,146.98837
@@ -4589,6 +4617,7 @@ differs	Beechworth - Wodonga Road	(official: Beechworth Road)	-36.14298,146.8844
 differs	Old Warrandyte Road	(official: Doncaster Road)	-37.79023,145.17244
 differs	Salvatore Court	(official: Dresden Way)	-37.79856,144.79901
 differs	Sayers Road Service Road	(official: Sayers Road)	-37.84579,144.66682
+differs	Grandeur Place	(official: Barling Walk)	-36.08276,146.94158
 differs	Monahans Road Service Road	(official: Monahans Road)	-38.10813,145.26556
 differs	Monahans Road Service Road	(official: Monahans Road)	-38.10638,145.26592
 differs	Monahans Road Service Road	(official: Monahans Road)	-38.10220,145.26672
@@ -4649,6 +4678,9 @@ differs	Benbows Road	(official: Robertsons Road)	-38.24922,141.61360
 fixed	Blackwood Road -> Blackwoods Road	(official: Blackwoods Road)	-38.24086,141.59593
 fixed	Gourly Lane -> Gourley Lane	(official: Gourley Lane)	-38.43836,145.82849
 differs	Bremners Lane	(official: Bremners Road)	-37.92957,147.20309
+differs	Racecourse Lane	(official: Cemetery Road)	-36.10606,144.74903
+differs	Kingfisher Drive West	(official: Kingfisher Drive W)	-36.07576,144.72386
+differs	Kingfisher Drive West	(official: Kingfisher Drive W)	-36.07678,144.72179
 differs	Antionetta Way	(official: Melton Highway)	-37.69331,144.75431
 differs	Inkpot Road	(official: Kentbruck Road)	-38.06012,141.29180
 differs	Pipe Clay Road Extension	(official: Pipe Clay Road Ex)	-38.10588,141.38632
@@ -4788,6 +4820,7 @@ differs	Mau Street	(official: Wau Street)	-36.99965,145.03486
 differs	Labuan Street	(official: Labuan Road)	-37.00168,145.03952
 differs	Lae Court	(official: Lae Crescent)	-36.99965,145.03583
 differs	Herakleion Parade	(official: Heraklion Parade)	-36.99751,145.03936
+differs	Klinberg Road	(official: Greentree Way)	-36.06987,146.88372
 fixed	Ryan Road -> Ryans Road	(official: Ryans Road)	-36.78427,141.86595
 differs	Mayne Street	(official: Kororoit Creek Trail)	-37.78989,144.82536
 differs	Mount Alexander Road Service Road	(official: Mt Alexander Road)	-37.74607,144.91112
@@ -4828,6 +4861,8 @@ differs	Lydiard Street North	(official: Lydiard Street N)	-37.55885,143.85837
 differs	Arundel Street North	(official: Arundel Street N)	-36.54705,145.97376
 differs	Arundel Street South	(official: Arundel Street)	-36.55799,145.98347
 differs	Stephen Street	(official: Stephensons Track)	-37.08874,144.20617
+differs	Kingfisher Drive West	(official: Kingfisher Drive E)	-36.07743,144.72402
+differs	Kingfisher Drive West	(official: Kingfisher Drive W)	-36.07718,144.72313
 differs	Big Bertha Track	(official: Malletgum Lane)	-37.85769,145.74373
 differs	Wimmera Court	(official: Coowarra Way)	-38.02335,145.31966
 differs	O'Shannessy Road	(official: Road 1)	-37.72154,145.78742
@@ -5241,6 +5276,7 @@ differs	Kentbruck Settlement Road	(official: Blacks Road)	-38.14488,141.38457
 differs	Carney Street West	(official: Carney Street W)	-37.62669,144.09987
 differs	Reserve Road East	(official: Reserve Road E)	-37.62760,144.10490
 differs	Western Highway	(official: Ararat Road)	-37.42878,143.37110
+differs	Bangham Road	(official: Railway Terrace)	-36.70904,140.95482
 differs	Stirling Bridge	(official: Myrtlebank - Fulham Road)	-38.07140,147.02274
 differs	Montview Way	(official: Montview Place)	-37.69192,144.55202
 differs	Cubbitt Street West	(official: Cubbitt Street W)	-37.96505,144.13016
@@ -5401,6 +5437,7 @@ differs	Sedgewick - Sutton Grange Road	(official: Sutton Grange Road)	-36.92152,
 differs	Derrimut Road Service Road	(official: Derrimut Road)	-37.85476,144.68705
 differs	Police Road Service Road	(official: Police Road)	-37.93787,145.19625
 differs	Harpers Drive West	(official: Harpers Drive)	-37.88085,145.36557
+differs	Racecourse Lane	(official: Cemetery Road)	-36.10633,144.74894
 differs	Princes Highway Service Road	(official: Princes Highway)	-37.95652,145.18241
 differs	Shields Road	(official: Sheales Road)	-36.69808,143.04810
 differs	Shields Road	(official: Sheales Road)	-36.69776,142.93140
@@ -5464,6 +5501,7 @@ differs	Jeetho West Road	(official: Loch - Wonthaggi Road)	-38.41753,145.70116
 differs	Merrigum-Ardmona Road	(official: Morrissey Street)	-36.37243,145.13455
 differs	Lilford Road	(official: Dunbar Road)	-36.34278,145.10395
 differs	Davidsons Lane	(official: Davidsons Road)	-37.35290,141.39155
+fixed	Pavillion Road -> Pavilion Road	(official: Pavilion Road)	-34.09933,141.92881
 differs	Noskes Road	(official: G Hollis Road)	-38.03648,141.66684
 differs	Arnolds Road	(official: Arnolds Lane)	-36.73304,143.85305
 differs	Princes Highway Service Road	(official: Princes Highway)	-38.07591,144.36781
@@ -5527,6 +5565,7 @@ differs	Pound Road West	(official: Pound Road W)	-38.57664,146.64884
 differs	Beagleys Road	(official: Beagleys Road S)	-38.52516,146.62745
 differs	Blundens Track	(official: Blundens Road)	-38.59750,146.31351
 differs	Dobbins Road	(official: Lindners Road)	-38.34452,146.42008
+differs	Bungunyah Lane	(official: Mckenzie Lane)	-35.15396,143.40614
 differs	Smith Road	(official: Safe Road)	-35.75691,144.06524
 differs	Moore Road	(official: Smith Road)	-35.75766,144.05400
 differs	Birds Road	(official: Birds Road S)	-38.63640,146.52597
@@ -5836,6 +5875,8 @@ differs	Orchard Road	(official: Great Alpine Road)	-37.79446,147.66841
 differs	McDonald Street Service Road	(official: Mcdonald Street)	-38.64982,146.20052
 differs	Princes Highway Service Road	(official: Princes Highway)	-37.89619,144.67488
 differs	The Boulevard	(official: The Boulevarde)	-38.82498,146.11480
+differs	Goldfinch Court	(official: Sandpiper Drive)	-35.34694,143.60104
+differs	Goldfinch Court	(official: Sandpiper Drive)	-35.34694,143.60104
 differs	Port Fairy Service Road West	(official: Port Fairy Service Road W)	-37.29392,142.92451
 differs	Reid Street	(official: Salisbury Street)	-37.81471,145.07335
 fixed	Broadbent Lane -> Broadbents Lane	(official: Broadbents Lane)	-36.58010,146.84575
@@ -5918,6 +5959,7 @@ differs	Little William Street	(official: Little William Lane)	-37.06235,142.7920
 differs	Austin Street	(official: Cooper Street)	-37.06151,142.76172
 differs	Ranters Gully Road	(official: Princess Street)	-37.08617,144.19271
 fixed	Amietts Road -> Amiets Road	(official: Amiets Road)	-38.37504,145.95946
+differs	Emmylou Place Drive	(official: Emmylou Place)	-36.10180,144.76593
 differs	Simpson Road South	(official: Simpson Road S)	-38.26857,145.85809
 differs	Curdie Street	(official: Skenes Road)	-38.24903,143.14655
 differs	Jones Lane	(official: Blacks Flat Road)	-36.52218,146.86736
@@ -5957,48 +5999,9 @@ differs	Rigby Drive	(official: Artisan Avenue)	-37.25792,144.46016
 differs	Murrabit Road	(official: Gonn Avenue)	-35.50462,143.95668
 differs	Glenmaggie Road Extension	(official: Glenmaggie Road Ex)	-37.89518,146.75032
 differs	Godfrey Avenue	(official: Spencer Circuit)	-38.10986,145.29876
-differs	Dingee-Rochester Road	(official: Evans Street)	-36.37098,144.23097
-differs	Evans Street	(official: Dingee Road)	-36.37089,144.22518
-differs	Rochelle Court	(official: Camden Drive)	-37.74956,145.32119
-differs	Pound Road East	(official: Old Sale Road)	-38.59201,146.76435
-differs	Collins Drive	(official: Collins Road)	-37.69367,144.59435
-differs	Havelock Crescent	(official: Havelock Street)	-37.60834,145.01971
-differs	Kookaburra Groove	(official: Kookaburra Grove)	-38.01875,145.95759
-differs	James Mirams Drive	(official: Hollywood Drive)	-37.62023,144.92694
-differs	Pier Millan-Chinkapook Road	(official: Elliots Road)	-35.24937,142.76188
-differs	Walsh Laneway	(official: Walsh Lane)	-35.06742,142.31597
-differs	Smith Laneway	(official: Smith Lane)	-35.06833,142.31651
-differs	Andrew Road	(official: Lehmann Road)	-36.56332,145.60939
-differs	Design Way	(official: Dermody Avenue)	-37.54026,144.95631
-differs	Ballarat Road Service Road	(official: Ballarat Road)	-37.76416,144.75819
-differs	Old Glengarry Road	(official: Eaglehawk Road)	-38.02515,146.48888
-differs	Huon Street	(official: Ararat Street)	-37.84002,144.64332
-differs	Stoke Street	(official: Trent Crescent)	-38.21275,144.36511
 fixed	Wilgaming Drive -> Wilgarning Drive	(official: Wilgarning Drive)	-36.43357,145.40408
-differs	Sylvester Drive	(official: Malmsbury Crescent)	-36.43283,145.40383
-differs	Mallacoota Drive	(official: Hart Crescent)	-36.43516,145.39284
-differs	Walkhill Drive	(official: Tetons Lane)	-37.61495,145.01424
-differs	Waterhole Avenue	(official: Leandon Avenue)	-37.62195,145.03190
-differs	Buntine Road	(official: Earl Street)	-38.52284,146.87537
-differs	Adelong Avenue	(official: Broulee Street)	-37.61226,144.99678
-differs	Kintore Lane	(official: Willowdale Street)	-36.15802,146.87960
 fixed	Willsons Road -> Wilsons Road	(official: Wilsons Road)	-37.86843,145.64010
 fixed	Gibbert Road -> Gibbett Road	(official: Gibbett Road)	-38.67702,146.23615
-differs	Pound Road West	(official: Pound Road W)	-38.58916,146.59866
-differs	Pound Road West	(official: Pound Road W)	-38.58881,146.59860
-differs	Duncans Road Service Road	(official: Duncans Road)	-37.90652,144.67128
-differs	Drakes Road	(official: Drysdale Bypass)	-38.16538,144.58388
-differs	Drakes Road	(official: Drysdale Bypass)	-38.16467,144.58359
-differs	Portarlington Road	(official: Collins Street)	-38.16008,144.58418
-differs	Nash Road	(official: Princes Freeway)	-38.07551,145.72336
-differs	Old Princes Highway	(official: Princes Highway)	-38.07917,145.74550
-differs	Lays Road Extension	(official: Lays Road Ex)	-38.31299,146.68425
-differs	Alloy Lane	(official: Rivet Walk)	-37.77787,144.87516
-differs	Shaw Street West	(official: Darlington Road)	-38.07756,142.81411
-differs	McMillan Road	(official: Munro Road)	-37.11492,144.10861
-differs	Bass Street	(official: Lacey View)	-38.47761,145.02372
-differs	Claire Court	(official: Claire View)	-37.80974,145.33436
-differs	Old Killingworth Road West	(official: Old Killingworth West Road)	-37.20984,145.41332
 fixed	Stars And Striped Track -> Stars And Stripes Track	(official: Stars And Stripes Track)	-37.56679,148.95474
 fixed	Selwoods Road -> Sellwoods Road	(official: Sellwoods Road)	-37.40478,143.72603
 fixed	Jarrad Street -> Jarrod Street	(official: Jarrod Street)	-37.56251,143.88723

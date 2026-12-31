@@ -99,6 +99,7 @@ Goulburn Valley Freeway | exit to Murchison - Violet Town Road | on-ramp 100 m
 Metropolitan Ring Road | exit to Plenty Road | on-ramp 40 m
 Princes Freeway | exit to Kororoit Creek Road | on-ramp 40 m
 West Gate Freeway (Local) | exit to Grieve Parade | NO RE-ENTRY
+Hume Highway | exit to Borella Road | NO RE-ENTRY
 Calder Freeway | exit to Malmsbury East Road | on-ramp 50 m
 Calder Freeway | exit to Malmsbury East Road | on-ramp 90 m
 Princes Freeway | exit to Nar Nar Goon Connection Road | on-ramp 50 m
@@ -238,6 +239,7 @@ Princes Highway | exit to Darnum - Shady Creek Road | on-ramp 0 m
 EastLink | exit to Burwood Highway | on-ramp 30 m
 Princes Freeway | exit to Old Gippstown Drive | on-ramp 20 m
 Hume Freeway | exit to Service Centre Bay | on-ramp 360 m
+Hume Highway | exit to East Street | on-ramp 10 m
 Calder Freeway | exit to Kings Road | on-ramp 30 m
 Calder Freeway | exit to Kings Road | on-ramp 40 m
 EastLink | exit to Peninsula Link | leads to freeway
@@ -399,6 +401,7 @@ Western Highway | exit to Stars Road | on-ramp 0 m
 Tullamarine Freeway | exit to Naarm Way | NO RE-ENTRY
 Monash Freeway | exit to South Gippsland Freeway | leads to freeway
 Western Ring Road | exit to Ballarat Road | on-ramp 0 m
+Hume Highway | exit to East Street | on-ramp 10 m
 Mornington Peninsula Freeway | exit to Lower Dandenong Road | on-ramp 30 m
 Princes Freeway | exit to Forsyth Road | on-ramp 20 m
 EastLink | exit to Princes Highway | on-ramp 60 m
