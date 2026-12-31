@@ -14,7 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350   # the first run with house numbers can take an hour or two longer than the ones after it
     steps:
       - uses: actions/checkout@v4
 
@@ -100,13 +100,18 @@ jobs:
           python build_roads.py --get-vicmap vicnames.tsv
           ls -lh vicnames.tsv
 
+      # MAPILLARY_TOKEN: a free key for speed hump signs seen in street photos. Kept under Settings > Secrets and variables > Actions,
+      # never in a file. Without it everything else is built just the same.
       - name: Build road data
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
         run: |
           [ -s speedzones.tsv ] && export SPEEDZONES=speedzones.tsv
           [ -s vicnames.tsv ] && export VICNAMES=vicnames.tsv
           python build_roads.py victoria.osm.pbf data signals.osm.pbf cameras.osm.pbf places.osm.pbf bumps.osm.pbf landmarks.osm.pbf paths.osm.pbf pois.osm.pbf bounds.osm.pbf
           cat data/cameras_report.txt; echo; head -40 data/exits_report.txt
           head -3 data/speed_report.txt 2>/dev/null || echo 'No speed zones this month'; head -3 data/names_report.txt 2>/dev/null || echo 'No road name check this month'
+          head -90 data/sources_report.txt 2>/dev/null | cut -c1-400 || true
           du -sh data
 
       - name: Save data to the repo
