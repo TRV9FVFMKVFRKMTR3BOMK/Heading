@@ -461,6 +461,27 @@ def arc_all(url, where='1=1', geom=True, limit_s=900):
             return out
     return None
 
+def arc_ids(url, limit_s=900):
+    """The same, for a layer that can't be read page by page: its record numbers first, then a run of them at a time, in smaller runs where one fails."""
+    import urllib.parse
+    ask = lambda **q: net_json(url + '/query?' + urllib.parse.urlencode(dict(q, f='json')), tries=3, wait=8, timeout=150)
+    t0, info = time.time(), net_json(url + '?f=json') or {}
+    say = lambda s: src_say('  %s: %s' % (url.split('/services/')[-1].split('/')[0], s))
+    if info.get('error') or not info: say('the layer answers %s' % (json.dumps(info.get('error'))[:200] if info else NET_WHY[0]))
+    else: SRC_REPORT.append('  %s fields: %s; %s at a time' % (info.get('name'), ', '.join(f.get('name', '') for f in info.get('fields') or []), info.get('maxRecordCount')))
+    d = ask(where='1=1', returnIdsOnly='true') or {}; ids, key = sorted(d.get('objectIds') or []), d.get('objectIdFieldName') or 'OBJECTID'
+    if not ids: say('no record numbers: %s' % (json.dumps(d)[:200] if d else NET_WHY[0])); return None
+    step = max(50, min(1000, int(info.get('maxRecordCount') or 1000))); out, todo, lost = [], [ids[i:i + step] for i in range(0, len(ids), step)], 0
+    while todo:
+        if time.time() - t0 > limit_s: say('too slow: %d of %d read' % (len(out), len(ids))); return None
+        c = todo.pop(0); d = ask(where='%s>=%d AND %s<=%d' % (key, c[0], key, c[-1]), outFields='*', outSR=4326, returnGeometry='true')
+        if d and 'features' in d and (len(d['features']) >= len(c) or len(c) <= 25): out += [(f.get('attributes') or {}, f.get('geometry')) for f in d['features']]
+        elif len(c) > 25: todo[:0] = [c[:len(c) // 2], c[len(c) // 2:]]
+        else:
+            lost += len(c); why = json.dumps(d.get('error'))[:160] if d else NET_WHY[0]
+            if lost > 0.05 * len(ids) + 200: say('gave up: %s' % why); return None
+    say('%d of %d records read in %.0f s' % (len(out), len(ids), time.time() - t0))
+    return out
 def way_extra(t, hw):   # what AR needs to know about a road: on a bridge or in a tunnel, how many lanes, one way or not
     def yes(v):
         return bool(v) and v not in ('no', 'building_passage', 'culvert')
@@ -3184,6 +3205,34 @@ class Rails(osmium.SimpleHandler):   # railway lines in use, not on a bridge or 
                     l2 = dx * dx + dy * dy; u = max(0, min(1, -(ax * dx + ay * dy) / l2)) if l2 else 0
                     if math.hypot(ax + u * dx, ay + u * dy) <= r: return True
         return False
+    def over(self, la, lo, r=45):
+        """Does a road here go across the rails? Both sides of the line have to have road that comes right up to it."""
+        kx = 111320 * math.cos(math.radians(la)); cy, cx = int(la // SG_LA), int(lo // SG_LO)
+        R = [((a[1] - lo) * kx, (a[0] - la) * 111320, (b[1] - lo) * kx, (b[0] - la) * 111320) for y in (cy - 1, cy, cy + 1) for x in (cx - 1, cx, cx + 1) for a, b in self.g.get((y, x), ())]
+        R = [q for q in R if min(abs(q[0]), abs(q[2])) < 400 and (q[0], q[1]) != (q[2], q[3])]
+        if not R: return False
+        def off(q):
+            dx, dy = q[2] - q[0], q[3] - q[1]; u = max(0, min(1, -(q[0] * dx + q[1] * dy) / (dx * dx + dy * dy))); return math.hypot(q[0] + u * dx, q[1] + u * dy)
+        q = min(R, key=off); rx, ry = q[2] - q[0], q[3] - q[1]      # every rail is looked at the same way round as the nearest one, however it was drawn
+        skip, by = set(), {}
+        for _ in range(12):
+            w = seg_near(la, lo, r, None, skip)
+            if not w: break
+            skip.add(w[4]); f = WAYS[w[4]][4]; S = by.setdefault(0, [[99, 0], [99, 0]])     # all the roads here together: many change their name at the railway
+            for i in range(2, len(f) - 1, 2):
+                ax, ay, bx, by_ = (f[i - 1] - lo) * kx, (f[i - 2] - la) * 111320, (f[i + 1] - lo) * kx, (f[i] - la) * 111320; m = max(1, int(math.hypot(bx - ax, by_ - ay)))
+                if m > 3000: continue
+                for s in range(m + 1):
+                    x, y = ax + (bx - ax) * s / m, ay + (by_ - ay) * s / m
+                    if math.hypot(x, y) > r: continue
+                    best = None
+                    for x0, y0, x1, y1 in R:
+                        dx, dy = x1 - x0, y1 - y0; u = max(0, min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy))); d = math.hypot(x0 + u * dx - x, y0 + u * dy - y)
+                        if best is None or d < best[0]:
+                            if dx * rx + dy * ry < 0: dx, dy = -dx, -dy
+                            best = (d, 0 if dx * (y - y0) - dy * (x - x0) > 0 else 1)
+                    if best: S[best[1]][0] = min(S[best[1]][0], best[0]); S[best[1]][1] = max(S[best[1]][1], best[0])
+        return any(S[0][0] <= 1.6 and S[1][0] <= 1.6 and S[0][1] >= 7 and S[1][1] >= 7 for S in by.values())
 class GateNodes(osmium.SimpleHandler):
     def __init__(self):
         super().__init__(); self.g, self.mini = [], []
@@ -3250,6 +3299,7 @@ def add_infra():
                 w = seg_near(q[0], q[1], 20); e = w and extra_of(WAYS[w[4]][4])
                 if not w or (e and e[0]): n['crossings not on a road at ground level'] += 1; continue
                 if not RL.near(w[1], w[2], 12): n['crossings with no railway there now'] += 1; continue   # gone, or a tram's
+                if not RL.over(w[1], w[2]): n['crossings on foot, the road stops at the railway'] += 1; continue
                 lcs.add(w[1], w[2], 1); nlc_.append([round(w[1], 5), round(w[2], 5)])
             elif 'roundabout' in ty:
                 if rbs.find(q[0], q[1], 50): n['roundabouts already there'] += 1; continue
@@ -3426,25 +3476,47 @@ class HumpTags(osmium.SimpleHandler):
             self.p.append((n.location.lat, n.location.lon))
 def add_humps():
     global nbump
-    H = hump_signs()
+    # The photos hardly change from week to week and take 25 minutes to read: a list under 20 days old is used again
+    was = _off.get('humps_at') or (old_json('meta.json') or {}).get('version') or 0; H = None
+    if _off.get('humps') and time.time() - was < 20 * 86400:
+        H = _off['humps']; OFFICIAL['humps_at'] = was; src_say('Bump signs in street photos: last time\'s %d used again, %.0f days old' % (len(H), (time.time() - was) / 86400))
+    else:
+        H = hump_signs(); OFFICIAL['humps_at'] = int(time.time()) if H is not None else was
     if H is None: H = _off.get('humps') or []
     OFFICIAL['humps'] = H
     HT = HumpTags()
     if raw_filter('hz.osm.pbf', ['n/hazard', 'n/traffic_sign']):
         HT.apply_file('hz.osm.pbf'); os.remove('hz.osm.pbf')
     have, n = Near200(), collections.Counter()
+    rk = lambda q: road_key(WAYS[q[4]][0]) or 'way %d' % q[4]
     for c in cells.values():
-        for b in c['b']: have.add(b[0], b[1], 1)
+        for b in c['b']:
+            q = seg_near(b[0], b[1], 9); have.add(b[0], b[1], rk(q) if q else 1)
+    def there(la, lo, road): return any(d <= 32 or o == road for d, a, b_, o in have.find(la, lo, 65))
     for who, L in (('photos', H), ('OpenStreetMap signs', HT.p)):
         P = [seg_near(la, lo, 18) for la, lo in L]
         n[who + ' not beside a road'] += sum(1 for q in P if not q)
+        # signs on the same road within 65 m of each other are the two sides of one hump: it's between them
+        G = {}
+        for q in P:
+            if q: G.setdefault(rk(q), []).append(q)
+        P, n0 = [], 0
+        for road, Q in G.items():
+            Q.sort(key=lambda q: (q[1], q[2])); left = set(range(len(Q)))
+            while left:
+                i = min(left); left.discard(i); D = sorted((hav(Q[i][1], Q[i][2], Q[j][1], Q[j][2]), j) for j in left)
+                mates = [j for d, j in D if d <= 65]; g = [Q[i]] + [Q[j] for j in mates]; left -= set(mates)
+                if len(g) > 1:
+                    n0 += len(g) - 1; m = seg_near((min(q[1] for q in g) + max(q[1] for q in g)) / 2, (min(q[2] for q in g) + max(q[2] for q in g)) / 2, 25, None if road.startswith('way ') else road); P.append(m or Q[i])
+                else: P.append(Q[i])
+        n[who + ', two signs for one hump'] += n0
         for q in P:
             if not q: continue
             W = WAYS[q[4]]
             if W[2] == 'l' and B.lines[W[3]][0] >= 1 or W[1] > 60: n[who + ' on a main road, left out'] += 1; continue   # there it's a warning of something else
-            if have.find(q[1], q[2], 32): n[who + ' already there'] += 1; continue      # the hump itself is mapped, or its sign on the other side
+            if there(q[1], q[2], rk(q)): n[who + ' already there'] += 1; continue      # the hump itself is mapped
             k = cell(q[1], q[2])
-            if k in cells: have.add(q[1], q[2], 1); cells[k]['b'].append([round(q[1], 5), round(q[2], 5), 'sign']); n[who + ' added'] += 1
+            if k in cells: have.add(q[1], q[2], rk(q)); cells[k]['b'].append([round(q[1], 5), round(q[2], 5), 'sign']); n[who + ' added'] += 1
     nbump = sum(len(c['b']) for c in cells.values())
     src_say('Speed bumps now %d. From signs: ' % nbump + ', '.join('%s %d' % x for x in n.most_common()))
 
@@ -3646,7 +3718,12 @@ def lane_list():
     if src:
         with open(src) as f: rows = [(x.get('attributes') or {}, x.get('geometry')) for x in json.load(f)['features']]
     else:
-        rows = arc_all('https://services2.arcgis.com/18ajPSI0b3ppsmMt/arcgis/rest/services/Road_Width_and_Number_of_Lanes/FeatureServer/0', limit_s=1500)
+        rows = arc_ids('https://services2.arcgis.com/18ajPSI0b3ppsmMt/arcgis/rest/services/Road_Width_and_Number_of_Lanes/FeatureServer/0', 1500)
+        for u in () if rows else ('https://opendata.arcgis.com/api/v3/datasets/24ccad5c745e4addabfcfb32c400ee83_0/downloads/data?format=geojson&spatialRefId=4326', 'https://opendata.arcgis.com/datasets/24ccad5c745e4addabfcfb32c400ee83_0.geojson'):
+            d = net_json(u, tries=4, wait=30, timeout=300); fs = (d or {}).get('features')
+            if not fs: src_say('  Lane counts: %s: %s' % (u[:90], NET_WHY[0] or str(d)[:120])); continue
+            def esri(g): return {'paths': [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']} if g and g.get('coordinates') and 'Line' in g['type'] else None
+            rows = [(f.get('properties') or {}, esri(f.get('geometry'))) for f in fs]; break
     if not rows:
         src_say('Lane counts: the state\'s list is not to be had, so only OpenStreetMap\'s are used'); return
     # which field is the lane count: a name with LANE in it, whose values are small whole numbers
