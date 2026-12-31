@@ -25,29 +25,39 @@ jobs:
           pip install osmium
 
       - name: Download Victoria map data
+        timeout-minutes: 60
         run: |
-          # Victoria only (about 240 MB), never the whole of Australia. Both addresses are the same file: Geofabrik moved its
-          # downloads in November 2026 and the second is where it used to be. It sometimes refuses GitHub for a while, so this waits
-          # between rounds. If it can't be had at all the build stops here and last month's data stays as it is.
-          URLS="https://download.geofabrik.de/australia-oceania/australia/victoria/victoria-latest.osm.pbf https://download.geofabrik.de/australia-oceania/australia/victoria-latest.osm.pbf"
-          for round in 1 2 3 4 5 6 7; do
+          # Victoria only (about 240 MB), never the whole of Australia. Two servers that have nothing to do with each other: Geofabrik,
+          # then OpenStreetMap France. Some of GitHub's machines can't reach Geofabrik at all, and waiting doesn't fix that, so the
+          # other one is tried straight away. If neither has it the build stops here and last month's data stays as it is.
+          URLS="https://download.geofabrik.de/australia-oceania/australia/victoria/victoria-latest.osm.pbf https://download.openstreetmap.fr/extracts/oceania/australia/victoria-latest.osm.pbf https://download.geofabrik.de/australia-oceania/australia/victoria-latest.osm.pbf"
+          MIN=150000000
+          good() {   # is what came down a whole, recent copy? $1 = where it came from
+            local size want got last
+            size=$(stat -c%s src.osm.pbf)
+            if [ "$size" -lt "$MIN" ]; then echo "  Too small ($size), ignored"; return 1; fi
+            # A checksum beside the file, where there is one: a download that was cut short or mixed up is thrown away
+            if curl -L --fail --silent --connect-timeout 15 --max-time 60 -o src.md5 "$1.md5"; then
+              want=$(cut -c1-32 src.md5); got=$(md5sum src.osm.pbf | cut -c1-32)
+              if echo "$want" | grep -Eq '^[0-9a-f]{32}$' && [ "$want" != "$got" ]; then echo "  Checksum doesn't match, ignored"; return 1; fi
+            fi
+            # Read right through, which a damaged file fails, and see how old it is
+            last=$(osmium fileinfo -e --no-progress -g data.timestamp.last src.osm.pbf) || { echo "  Can't be read, ignored"; return 1; }
+            echo "  Last edit in it: $last"
+            if [ -n "$last" ] && [ "$(date -d "$last" +%s 2>/dev/null || echo 0)" -gt 1000000000 ] && [ "$(date -d "$last" +%s)" -lt "$(date -d '45 days ago' +%s)" ]; then echo "  Too old, ignored"; return 1; fi
+            return 0
+          }
+          for round in 1 2 3 4; do
             for u in $URLS; do
               echo "Round $round: $u"
               rm -f src.osm.pbf src.md5
-              if curl -L --fail --connect-timeout 30 --retry 2 --retry-delay 10 --retry-all-errors -o src.osm.pbf "$u"; then
-                size=$(stat -c%s src.osm.pbf)
-                if [ "$size" -lt 150000000 ]; then echo "File too small ($size), ignoring"; continue; fi
-                # Geofabrik publishes a checksum beside each file: a download that was cut short or mixed up is thrown away
-                if curl -L --fail --silent --show-error --connect-timeout 30 -o src.md5 "$u.md5"; then
-                  want=$(cut -c1-32 src.md5); got=$(md5sum src.osm.pbf | cut -c1-32)
-                  if echo "$want" | grep -Eq '^[0-9a-f]{32}$' && [ "$want" != "$got" ]; then echo "Checksum doesn't match, ignoring"; continue; fi
-                fi
+              if curl -L --fail --silent --show-error --connect-timeout 15 --retry 1 --retry-delay 5 --retry-all-errors --speed-limit 20000 --speed-time 60 -o src.osm.pbf "$u" && good "$u"; then
                 echo "Downloaded OK from $u"; ls -lh src.osm.pbf; exit 0
               fi
             done
-            if [ "$round" -lt 7 ]; then echo "No luck this round; waiting 5 minutes"; sleep 300; fi
+            if [ "$round" -lt 4 ]; then echo "No luck this round; waiting 2 minutes"; sleep 120; fi
           done
-          echo "Could not download Victoria. Nothing has been changed: last month's data stays."
+          echo "::error::Neither map server answered this machine. Nothing has been changed. Run the workflow again: it usually gets a different machine."
           exit 1
 
       - name: Keep roads, cut out Victoria
