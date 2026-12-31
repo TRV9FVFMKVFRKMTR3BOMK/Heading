@@ -948,4 +948,4 @@ pedestrian lights ADDED	Kooyong Road Nr Sycamore Street	GLE	-37.88917,145.01437
 pedestrian lights ADDED	Gaffney Street near Ann Street	GEN	-37.73111,144.93497
 pedestrian lights ADDED	Hall Rd NR Rowellyn Ave	FRA	-38.10194,145.19221
 pedestrian lights ADDED	WILLIAMSTOWN NR SMITH	PTP	-37.83556,144.92228
-Speed bumps now 17473: OpenStreetMap already there 17544, OpenStreetMap added 192
+Speed bumps now 17477: OpenStreetMap already there 17549, OpenStreetMap added 192

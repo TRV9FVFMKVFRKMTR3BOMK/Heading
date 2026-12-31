@@ -1,0 +1,105 @@
+Speed signs: 107955 in the file, 89209 used. another kind 16835, another name for the road 15498, not beside a road 1874, no limit on it 30, taken down 7
+  kinds: Standard Speed Limit 83780; School Zone Speed Limit (Narrow Format) 4977; Speed Limit AREA 4550; Supplimentaty Signs 3938; END Speed Limit AREA 3389; Electronic Speed Limit Sign 2509; School Zone Speed Limit (Wide Format) 1780; Speed Limit Sign (Single Time of Operation) 695; Shared Zone 524; Speed Limit AHEAD 504; Speed Limit AHEAD on Side Road 300; Speed Limit AREA Reminder 280; END Shared Zone 260; Speed Limit AHEAD on Side Road (With Operating Times) 227; Speed Limit AHEAD (Multiple Times of Operation) 67; Speed Limit AHEAD (Single Time of Operation) 61; Supplementary Signs 38; END Speed Limit AREA (Linear) 34; New Speed Limit Ahead Sign 28; Speed Limit Sign (Multiple Times of Operation) 13; Drive To Conditions 1
+  with times: School Zone Speed Limit (Narrow Fo | School | 8:00-9:30 | Monday, Tuesday, Wednesday, Thursday, Fr: 4171 // Supplimentaty Signs | School | 8:00-9:30 | Monday, Tuesday, Wednesday, Thursday, Fr: 1448 // Electronic Speed Limit Sign | School | 8:00-9:30 | Monday, Tuesday, Wednesday, Thursday, Fr: 1431 // School Zone Speed Limit (Wide Form | School | 8:00-9:30 | Monday, Tuesday, Wednesday, Thursday, Fr: 1403 // Electronic Speed Limit Sign | Shop | 7:00-24:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 151 // Electronic Speed Limit Sign | Side Road Activated Speed | 5:00-19:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 151 // Speed Limit Sign (Single Time of O | Shop | 8:00-24:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 115 // Speed Limit Sign (Single Time of O | Shop | 7:00-24:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 108 // Standard Speed Limit | School | 8:00-9:30 | Monday, Tuesday, Wednesday, Thursday, Fr: 97 // Electronic Speed Limit Sign | Shop | 8:00-24:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 95 // Speed Limit Sign (Single Time of O | Shop | 8:00-21:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 73 // Standard Speed Limit | Seasonal | None-None | None: 71 // Supplimentaty Signs | Shop | 8:00-24:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 57 // Electronic Speed Limit Sign | Shop | 8:00-19:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 53 // Speed Limit Sign (Single Time of O | Shop | 7:00-19:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 43 // Supplimentaty Signs | Shop | 8:00-21:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 41 // Supplimentaty Signs | Shop | 7:00-24:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 41 // Electronic Speed Limit Sign | Shop | 8:00-21:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 36 // Speed Limit AHEAD on Side Road (Wi | Shop | 7:00-19:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 31 // Standard Speed Limit | Side Road Activated Speed | 5:00-19:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 29 // Speed Limit Sign (Single Time of O | Shop | 7:00-22:00 | None: 27 // Speed Limit AHEAD on Side Road (Wi | School | 8:00-9:30 | Monday, Tuesday, Wednesday, Thursday, Fr: 26 // Speed Limit Sign (Single Time of O | Shop | 8:00-19:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 22 // Supplimentaty Signs | Shop | 8:00-19:00 | Monday, Tuesday, Wednesday, Thursday, Fr: 20 // Speed Limit AHEAD | School | 8:00-9:30 | Monday, Tuesday, Wednesday, Thursday, Fr: 20
+  sample: {"road_authority_other": null, "road_name": "PASLEY", "variable_time_2_from": null, "comments": null, "sign_size": "R4-1A (450 x 600)", "date_sign_inspected": null, "distance": null, "dot_surveillance_office_name": null, "state_electorate": null, "elafent_hash": "511468c579f3ff346db66cb7f5195115890d22ec", "_typename": "494871008950-speed-signs", "variable_time_1_to": null, "bearing": "180", "intersection_road_type": null, "latitude": -37.8420906066895, "lga": null, "new_limit_sign_status": "No", "variable_time_2_to": null, "postcode": null, "speed_sign_change_request_id": null, "variable_time_
+  sample: {"road_authority_other": null, "road_name": "TOORAK", "variable_time_2_from": null, "comments": null, "sign_size": "R4-1A (450 x 600)", "date_sign_inspected": null, "distance": null, "dot_surveillance_office_name": null, "state_electorate": null, "elafent_hash": "ec9e44a1c2a5684a0c0003ee423be083d4033d91", "_typename": "494871008950-speed-signs", "variable_time_1_to": null, "bearing": "90", "intersection_road_type": null, "latitude": -37.8389205932617, "lga": null, "new_limit_sign_status": "No", "variable_time_2_to": null, "postcode": null, "speed_sign_change_request_id": null, "variable_time_1
+  sample: {"road_authority_other": null, "road_name": "DANDENONG VALLEY", "variable_time_2_from": null, "comments": null, "sign_size": "R4-1B (600 x 800)", "date_sign_inspected": null, "distance": null, "dot_surveillance_office_name": null, "state_electorate": null, "elafent_hash": "fb62efa267a7f8717a268734d65f22eaf9dee1ac", "_typename": "494871008950-speed-signs", "variable_time_1_to": null, "bearing": "0", "intersection_road_type": null, "latitude": -37.9581985473633, "lga": null, "new_limit_sign_status": "No", "variable_time_2_to": null, "postcode": null, "speed_sign_change_request_id": null, "variab
+Limits: 30 raised to the official one because of a newer sign. Left as they were: no sign on it 2208, a sign agrees with the lower limit 1146, sign is no newer than the map 864, signs say something else 78
+Limits, short stretches that differ from the road each side of them: evened out (official) 449, the official list agrees with it 342, evened out (short) 184, a sign agrees with it 26, left 8
+Speed signs: 9544 places where a limit changes, 15249 signs near them. Bearing read as the way the sign faces (73% fit, the other way 26%)
+Speed signs: 12303 kept where the limit changes, in 22 s
+  level crossing added at -38.09955,145.72726
+  level crossing added at -36.30750,142.47155
+  level crossing added at -36.32539,142.49966
+  level crossing added at -36.01869,145.46004
+  level crossing added at -37.46957,143.63842
+  level crossing added at -37.75937,144.96112
+  level crossing added at -37.76241,144.96056
+  level crossing added at -37.76495,144.99705
+  level crossing added at -37.77585,144.95840
+  level crossing added at -37.78228,144.99808
+  level crossing added at -37.86771,144.83452
+  level crossing added at -38.13084,145.84906
+  level crossing added at -38.25351,141.60918
+  level crossing added at -37.86062,141.79314
+  level crossing added at -38.23117,144.07441
+  level crossing added at -36.15591,146.61164
+  level crossing added at -34.26071,142.17991
+  level crossing added at -35.52563,143.68939
+  level crossing added at -35.70848,143.88838
+  level crossing added at -35.70821,143.08399
+  level crossing added at -35.86350,145.49482
+  level crossing added at -35.93943,142.01244
+  level crossing added at -36.15514,142.00542
+  level crossing added at -36.22004,145.43203
+  level crossing added at -36.21138,142.03487
+  level crossing added at -36.39999,144.22548
+  level crossing added at -36.57270,143.86996
+  level crossing added at -36.64992,144.41339
+  level crossing added at -36.65025,144.20477
+  level crossing added at -37.49897,143.72728
+  level crossing added at -37.66462,142.27429
+  level crossing added at -37.70603,145.10991
+  level crossing added at -37.69411,142.15859
+  level crossing added at -37.71776,142.07261
+  level crossing added at -37.84478,145.07586
+  level crossing added at -37.86643,144.82356
+  level crossing added at -37.93849,145.03663
+  level crossing added at -38.14142,145.12659
+  level crossing added at -38.23786,144.20400
+  level crossing added at -38.23660,142.91400
+  roundabout added at -37.62398,144.93526
+  roundabout added at -37.64945,145.05889
+  roundabout added at -37.65002,145.05527
+  roundabout added at -37.67841,145.15676
+  roundabout added at -37.71114,145.01993
+  roundabout added at -37.71632,144.94460
+  roundabout added at -37.72566,145.01729
+  roundabout added at -37.72892,145.03441
+  roundabout added at -37.75927,144.89096
+  roundabout added at -37.76142,144.91453
+  roundabout added at -37.76420,145.11461
+  roundabout added at -37.77529,145.17456
+  roundabout added at -37.80118,144.98935
+  roundabout added at -37.80216,144.96066
+  roundabout added at -37.80297,145.33350
+  roundabout added at -37.80850,145.35172
+  roundabout added at -37.82277,145.08888
+  roundabout added at -37.82296,144.91118
+  roundabout added at -37.82852,145.30295
+  roundabout added at -37.83386,145.03816
+  roundabout added at -37.84897,144.98917
+  roundabout added at -37.87545,144.98554
+  roundabout added at -37.87732,144.67261
+  roundabout added at -37.87922,144.67145
+  roundabout added at -37.88263,144.66834
+  roundabout added at -37.88523,144.98737
+  roundabout added at -37.88578,144.98828
+  roundabout added at -37.88634,144.98920
+  roundabout added at -37.89090,145.04031
+  roundabout added at -37.89502,145.01571
+  roundabout added at -37.90987,145.17198
+  roundabout added at -37.91987,145.19183
+  roundabout added at -37.94938,145.17764
+  roundabout added at -37.98946,145.14723
+  roundabout added at -38.06198,145.28406
+  roundabout added at -38.08854,144.35113
+  roundabout added at -38.17402,146.26350
+  roundabout added at -38.38877,145.17290
+  roundabout added at -38.39718,145.10420
+  roundabout added at -38.06353,145.28743
+Gates on roads: 4858. OSM gates not on a road here 17467, Vicmap gates not on a road here 14706, roundabouts already there 6456, Vicmap gates added 2725, OSM gates added 2133, crossings already there 1783, crossings not on a road at ground level 671, roundabouts added 265, Vicmap gates already there 259, roundabouts not at a junction 133, crossings with no railway there now 93, OSM gates already there 89, level crossings added 41, roundabouts now lights 30, mini-roundabouts, left off 1. Vicmap had: gate 18951, roundabout 6915, level_crossing 2588. 20 s
+Manningham humps: the list of files is not to be had (the answer was 503)
+  Manningham: https://data.gov.au/geoserver/manningham-traffic-calming-devices/wfs?service=WFS&version=1.0.0&request=GetFeat: the answer was 503
+Manningham humps: 0 in the list. 
+Bump signs in street photos: 12024 in 41130 map pieces (ok 41122, fail 8), 1485 s. warning--road-bump--g2 9362, warning--road-bump--g3 2255, warning--road-bump--g1 374, warning--road-bump-with-speed-limit--g1 31, information--road-bump--g1 2 (<urlopen error [Errno 101] Network is unreachable>)
+Speed bumps now 21471. From signs: photos already there 6401, photos added 3994, photos not beside a road 1052, photos on a main road, left out 496, OpenStreetMap signs already there 1, OpenStreetMap signs not beside a road 0
+Emergency markers: 3811 (0 rows left out)
+  e.g. ["BEN114", -36.5537, 145.98617, "Lake Benalla", "Benalla", "Fawckner Dr and Nunn St", "Travel south 135 m Follow Trail to Jaycee Island access via Counil Carpark at Skatepark|Then south-east 180 m travel Past Skate Park on Gravel Road Arrive at Billabong"]
+  low bridge not placed: MUMMUM MULLUM TUNNEL 4.6 m -37.80446,145.20448
+Low bridges: 98 of 1238 placed. higher than 4.6 m 1138, twice 1, not on a road here 1
+Lane counts: the state's list is not to be had, so only OpenStreetMap's are used
+Hills: 40 map squares read, 0 missing. 3933357 heights along 374480 roads
+AR: 374480 roads, 9133 on bridges or in tunnels. Main roads and collectors with a lane count 61932, without 53015
+AR files: 8.1 MB in 41 s
+House numbers: 2353 squares asked for in 1191 s (way 1). addresses read 3871599, numbers on roads the map knows 3806860, done 2353. 2816001 numbers written. In all 2353 squares, 14.7 MB

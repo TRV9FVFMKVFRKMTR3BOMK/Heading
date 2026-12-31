@@ -344,7 +344,7 @@ Western Ring Road | exit to Pascoe Vale Road | NO RE-ENTRY
 Hume Freeway | exit to Rest Area | on-ramp 200 m
 Hume Freeway | exit to Great Alpine Road | on-ramp 110 m
 Hume Freeway | exit to Great Alpine Road | on-ramp 160 m
-Western Freeway | exit to Trawalla Road | NO RE-ENTRY
+Western Highway | exit to Trawalla Road | NO RE-ENTRY
 Western Freeway | exit to Remembrance Drive | on-ramp 0 m
 Hume Freeway | exit to Rest Area | on-ramp 350 m
 Goulburn Valley Freeway | exit to Hume Freeway | leads to freeway
@@ -472,7 +472,7 @@ Western Highway | exit to Pope Road | NO RE-ENTRY
 Hume Freeway | exit to ? | on-ramp 230 m
 Metropolitan Ring Road | exit to Edgars Road | on-ramp 20 m
 Ringwood Bypass | exit to EastLink | leads to freeway
-Western Freeway | exit to ? | on-ramp 140 m
+Western Highway | exit to ? | on-ramp 140 m
 CityLink | exit to West Gate Tunnel / Footscray Road | on-ramp 70 m
 West Gate Tunnel | exit to Footscray Road | on-ramp 10 m
 Princes Freeway | exit to Palmers Road | NO RE-ENTRY
@@ -482,7 +482,7 @@ West Gate Tunnel | exit to Mackenzie Road | NO RE-ENTRY
 West Gate Freeway | exit to CityLink | leads to freeway
 Hume Freeway | exit to Metropolitan Ring Road / Edgars Road | leads to freeway
 Princes Freeway | exit to Officer South Road | NO RE-ENTRY
-Western Freeway | exit to ? | on-ramp 190 m
+Western Highway | exit to ? | on-ramp 190 m
 CityLink | exit to Toorak Road | on-ramp 50 m
 Greensborough Bypass | exit to Metropolitan Ring Road | leads to freeway
 Mornington Peninsula Freeway | exit to Woodlands Drive | on-ramp 160 m
