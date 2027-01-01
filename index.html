@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Heading">
 <link rel="apple-touch-icon" href="IMG_9808.png">
-<title>Heading · 1.52</title>
+<title>Heading · 1.54</title>
 <link rel="stylesheet" href="lib/maplibre-gl.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css'">
 <script>if (navigator.standalone === true || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches))) document.documentElement.classList.add('app');</script>
 <style>
@@ -42,6 +42,7 @@
   #hnoS { position:absolute; right:3px; top:3px; height:18px; padding:0 5px; font-size:14px; background:none; }
   body.big #hnoS { display:none; }
   body.big #hno { display:flex; position:absolute; right:22px; bottom:calc(100px + var(--bb)); z-index:4; border:2.5px solid var(--edge); border-bottom:0; border-radius:8px 8px 0 0; height:23px; }
+  .rsk { width:24px; height:24px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; background:#1c5fae; border:1.5px solid #fff; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,.4); } .rsk.k1 { background:#2f7d3a; } .rsk.k2 { background:#8a5a1e; } .rsk.shut { opacity:.5; }
   .emk { box-sizing:border-box; width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#0b7a3b; color:#fff; border:1.5px solid #fff; border-radius:4px; font:800 12px/1 -apple-system, Helvetica, Arial, sans-serif; box-shadow:0 1px 3px rgba(0,0,0,.45); }
   .emk.on { font-size:17px; border-width:2.5px; border-radius:6px; }
   .emx { width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-size:22px; color:#0b7a3b; text-shadow:0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff; }
@@ -666,7 +667,7 @@
 <div id="start">
   <canvas id="bgfx"></canvas>
   <p>Needs location and motion access to show your heading, map and street.</p>
-  <p style="font-size:13px;opacity:.7">Map data © OpenStreetMap contributors. Traffic camera locations come from OpenStreetMap contributors. Speed zones and traffic lights © Transport Victoria, and road names checked against Vicmap Transport © State of Victoria, all CC BY 4.0. House numbers, gates and level crossings © State of Victoria (Vicmap), lane counts, speed signs and bridge heights © Department of Transport and Planning, emergency markers © Triple Zero Victoria, all CC BY 4.0. Some speed bumps © Manningham City Council, CC BY 3.0 AU, and Mapillary, CC BY-SA 4.0. Hills © Commonwealth of Australia (Geoscience Australia) 2017, CC BY 4.0, and SRTM, courtesy of the U.S. Geological Survey.</p>
+  <p style="font-size:13px;opacity:.7">Map data © OpenStreetMap contributors. Traffic camera locations come from OpenStreetMap contributors. Speed zones and traffic lights © Transport Victoria, and road names checked against Vicmap Transport © State of Victoria, all CC BY 4.0. House numbers, gates and level crossings © State of Victoria (Vicmap), lane counts, speed signs and bridge heights © Department of Transport and Planning, emergency markers © Triple Zero Victoria, all CC BY 4.0. Rest stops and urban trees © State of Victoria (Vicmap), road survey and big signs © Department of Transport and Planning, city signs, buildings and road surfaces © City of Melbourne, ground heights © Geoscience Australia by way of Mapterhorn, all CC BY 4.0. Street signs and lights in photos: Mapillary contributors, CC BY-SA. Buildings: Overture Maps Foundation, ODbL. Some speed bumps © Manningham City Council, CC BY 3.0 AU, and Mapillary, CC BY-SA 4.0. Hills © Commonwealth of Australia (Geoscience Australia) 2017, CC BY 4.0, and SRTM, courtesy of the U.S. Geological Survey.</p>
   <button id="go">Start</button>
   <div id="find" role="status"><div id="findDir"></div><div id="findT">Finding your street</div></div>
   <div id="findB"><button id="findFix">Turn it on</button><button id="findMap">Show the map</button></div>
@@ -715,7 +716,7 @@
     </details>
   </details>
   <details class="grp" style="--acc:#2b9de6"><summary><i class="gi">🗺️</i><b>Map</b><small>What shows on the map, and exploring it</small></summary>
-    <details class="sub"><summary>On the map<small>Cameras, lights, gaps, bumps, gates, markers, signs</small></summary>
+    <details class="sub"><summary>On the map<small>Cameras, lights, gaps, bumps, gates, markers, rest stops, signs</small></summary>
       <div class="card">
     <label class="row"><span>Cameras and camera alert<small>Icons and the buzzer</small></span><input type="checkbox" data-k="cams"></label>
     <label class="row"><span>Traffic lights</span><input type="checkbox" data-k="lights"></label>
@@ -723,6 +724,7 @@
     <label class="row"><span>Speed bumps</span><input type="checkbox" data-k="bumps"></label>
     <label class="row"><span>Gates and bollards<small>Where a gate or bollards close a road. Shown when zoomed in close</small></span><input type="checkbox" data-k="gates"></label>
     <label class="row"><span>Emergency markers<small>The green signs on trails and beaches, with the way in. Shown when zoomed in close. You can search for one either way</small></span><input type="checkbox" data-k="em"></label>
+    <label class="row"><span>Rest stops<small>Rest areas, and picnic areas and camp grounds when you&rsquo;re closer in. Tap one for its name and what&rsquo;s there. You can search for them either way</small></span><input type="checkbox" data-k="rest"></label>
     <label class="row"><span>Stop and give-way signs<small>Shown when zoomed in close</small></span><input type="checkbox" data-k="stops"></label>
     <label class="row"><span>Grid lines<small>Faint lines every 500 m across the map, like a street directory page</small></span><input type="checkbox" data-k="grid"></label>
     <label class="row"><span>Landmark names<small>Shows &ldquo;Passing &middot; Town Library&rdquo; in the suburb label</small></span><input type="checkbox" data-k="landmarks"></label>
@@ -751,7 +753,7 @@
     <label class="row"><span>Auto zoom<small>Closer when slow, wider when fast</small></span><input type="checkbox" data-k="autoZoom"></label>
     <label class="row"><span>Zoom in at junctions<small>A closer view as you approach lights and roundabouts on main roads</small></span><input type="checkbox" data-k="jzoom"></label>
     <label class="row"><span>Arrow in the centre<small>Keeps your arrow in the middle of the map. Off: it sits further back, so you see more of the road ahead</small></span><input type="checkbox" data-k="centre"></label>
-    <label class="row"><span>AR windscreen view<small>Adds an AR button on the map. It draws the road ahead, side roads, the next major road, the speed zone and cameras where they really are, over your camera or on plain black. Mount the phone on the windscreen. The camera is only displayed, never recorded or sent anywhere</small></span><input type="checkbox" data-k="ar"></label>
+    <label class="row"><span>AR windscreen view<small>Adds an AR button on the map. It draws the road ahead, side roads, the next major road, the speed zone and cameras where they really are, over your camera, or as a picture of the streets with the camera off, with their real buildings, trees and street lights. Mount the phone on the windscreen. The camera is only displayed, never recorded or sent anywhere</small></span><input type="checkbox" data-k="ar"></label>
     <label class="row"><span>Radar ring<small>A small round radar showing cameras, lights, roundabouts, junctions and landmarks around you</small></span><input type="checkbox" data-k="radar"></label>
       </div>
     </details>
@@ -803,7 +805,7 @@
   <details class="grp" style="--acc:#3a8f8f"><summary><i class="gi">❓</i><b>Help</b><small>Status dot, version, trailer, update list</small></summary>
     <details class="sub"><summary>About</summary>
       <div class="card">
-  <p style="font-size:12px;opacity:.6;margin:12px 0 0;line-height:1.45">Status dot (top-left of the map): green = all good, grey = waiting for GPS, amber = loading or weak GPS, orange = street directory map failed so Standard is showing, red = GPS blocked or map data unavailable. Tap the dot for details.<br><br>Map data © OpenStreetMap contributors. Street directory tiles: OpenFreeMap, © OpenMapTiles. Traffic camera locations come from OpenStreetMap contributors. Speed zones and traffic lights © Transport Victoria, and road names checked against Vicmap Transport © State of Victoria, all CC BY 4.0. House numbers, gates and level crossings © State of Victoria (Vicmap), lane counts, speed signs and bridge heights © Department of Transport and Planning, emergency markers © Triple Zero Victoria, all CC BY 4.0. Some speed bumps © Manningham City Council, CC BY 3.0 AU, and Mapillary, CC BY-SA 4.0. Hills © Commonwealth of Australia (Geoscience Australia) 2017, CC BY 4.0, and SRTM, courtesy of the U.S. Geological Survey.</p>
+  <p style="font-size:12px;opacity:.6;margin:12px 0 0;line-height:1.45">Status dot (top-left of the map): green = all good, grey = waiting for GPS, amber = loading or weak GPS, orange = street directory map failed so Standard is showing, red = GPS blocked or map data unavailable. Tap the dot for details.<br><br>Map data © OpenStreetMap contributors. Street directory tiles: OpenFreeMap, © OpenMapTiles. Traffic camera locations come from OpenStreetMap contributors. Speed zones and traffic lights © Transport Victoria, and road names checked against Vicmap Transport © State of Victoria, all CC BY 4.0. House numbers, gates and level crossings © State of Victoria (Vicmap), lane counts, speed signs and bridge heights © Department of Transport and Planning, emergency markers © Triple Zero Victoria, all CC BY 4.0. Rest stops and urban trees © State of Victoria (Vicmap), road survey and big signs © Department of Transport and Planning, city signs, buildings and road surfaces © City of Melbourne, ground heights © Geoscience Australia by way of Mapterhorn, all CC BY 4.0. Street signs and lights in photos: Mapillary contributors, CC BY-SA. Buildings: Overture Maps Foundation, ODbL. Some speed bumps © Manningham City Council, CC BY 3.0 AU, and Mapillary, CC BY-SA 4.0. Hills © Commonwealth of Australia (Geoscience Australia) 2017, CC BY 4.0, and SRTM, courtesy of the U.S. Geological Survey.</p>
   <p id="verLine" style="font-size:13px;opacity:.75;margin:10px 0 4px"></p>
   <p id="ageLine" style="font-size:12px;opacity:.75;margin:0 0 4px"></p>
   <p id="scrLine" style="font-size:12px;opacity:.55;margin:0 0 12px"></p>
@@ -1150,7 +1152,7 @@ window.HL_PLACES = [["Melbourne Airport",10,["rlydFcywrZhIkAzFuEl@kBaAcWlCcKvC{C
   function meIconHtml(key) { var m = ME[key || S.me] || ME.arrow; return '<div id="meArrow"><svg viewBox="0 0 46 46">' + m[1] + '</svg></div>'; }
   function meIcon() { return L.divIcon({ className:'', iconSize:[46, 46], iconAnchor:[23, 23], html:meIconHtml() }); }
   // ---- Settings (saved on this phone) ----
-  var DEF = { nums:false, gates:false, em:false, grid:false, big:true, panStreets:true, crosshair:false, centre:true, tapName:true, sound:'buzzer', lefty:false, skin:'classic', me:'arrow', style:'dir', cams:true, lights:true, gaps:true, bumps:false, suburb:true, nextRoad:true, flash:true, autoZoom:false, night:false, limit:false, jzoom:false, bigText:true, saver:false, struct:true, stops:false, glow:true, red:false, landmarks:true, ar:false, radar:false, spider:false, font:'std', defZoom:ZDEF }, S = {}, sv = {};
+  var DEF = { nums:false, gates:false, em:false, rest:false, grid:false, big:true, panStreets:true, crosshair:false, centre:true, tapName:true, sound:'buzzer', lefty:false, skin:'classic', me:'arrow', style:'dir', cams:true, lights:true, gaps:true, bumps:false, suburb:true, nextRoad:true, flash:true, autoZoom:false, night:false, limit:false, jzoom:false, bigText:true, saver:false, struct:true, stops:false, glow:true, red:false, landmarks:true, ar:false, radar:false, spider:false, font:'std', defZoom:ZDEF }, S = {}, sv = {};
   try { sv = JSON.parse(localStorage.getItem('hdgSet') || '{}') || {}; } catch (e) { sv = {}; }
   if (typeof sv !== 'object' || Array.isArray(sv)) sv = {};
   // 1.26: your own cameras, lights and bumps: anything in the list that isn't a place on the map is dropped, so it can't trip the map up
@@ -2952,7 +2954,7 @@ window.HL_PLACES = [["Melbourne Airport",10,["rlydFcywrZhIkAzFuEl@kBaAcWlCcKvC{C
       if (S.bumps && zoom >= 16) bs.forEach(function (b) { var r = bumpBrg(b[0], b[1], els, minor); rs.push(r == null ? [b[0], b[1], 'b'] : [b[0], b[1], 'B', Math.round(r)]); });
       gts.forEach(function (g) { rs.push([g[0], g[1], g[3] ? 'O' : 'T', g[2] || 0]); });   // 1.51: a gate or bollards across the road
       sgs.forEach(function (q) { rs.push([q[0], q[1], q[2] === 1 ? 'G' : 'S']); });
-      emMap(lat, lon);
+      emMap(lat, lon); rsMap(lat, lon);
       lvs.forEach(function (q) { rs.push([q[0], q[1], 'X']); });   // railway crossings: always shown
       mineLayer.clearLayers();
       var mp = []; try { mp = JSON.parse(localStorage.getItem('myPts') || '[]'); } catch (e) {}
@@ -5243,6 +5245,39 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
       L_.slice(0, 80).forEach(function (m) { emPin(m).on('click', function () { if (fix && fix.v > 3) { srchMsg(m[0] + (m[3] ? ' \u00b7 ' + m[3] : '')); return; } emCard(m); }).addTo(emLayer); });
     });
   }
+  // ==== 1.54: rest stops: rest areas, picnic areas and camp grounds (Vicmap, the state forests' list and OpenStreetMap, data/c/rs.json) ====
+  var RST = null, rsBusy = null, rsLayer = map ? L.layerGroup().addTo(map) : null, rsDrawn = '';
+  function loadRs() {
+    if (!LOCAL || !LOCAL.rs) return Promise.resolve(null);
+    if (RST && RST.ver === LOCAL.version) return Promise.resolve(RST); if (rsBusy) return rsBusy;
+    rsBusy = fetch('data/c/rs.json?v=' + LOCAL.version).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      if (!d || !Array.isArray(d.p)) throw 0; rsBusy = null;
+      return (RST = { ver:LOCAL.version, p:d.p.filter(function (m) { return Array.isArray(m) && typeof m[0] === 'number' && typeof m[1] === 'number'; }) });
+    }).catch(function () { rsBusy = null; return RST; });
+    return rsBusy;
+  }
+  var RSK = ['Rest area', 'Picnic area', 'Camp ground'], RSI = [
+    '<path d="M12 4.2c-2.3 0-3.7 1.7-3.4 3.6C7 8.300 6.600 10.900 8.800 11.600h2.300V19h1.800v-7.400h2.300c2.200-.7 1.800-3.300.2-3.800.3-1.900-1.100-3.600-3.400-3.600z"/>',
+    '<path d="M6 7h12v2h-3.200l.9 3H19v1.800h-2.800L17.500 18h-2l-1.300-4.200H9.800L8.500 18h-2l1.300-4.200H5V12h3.300l.9-3H6zm5.200 2-.9 3h3.400l-.9-3z"/>',
+    '<path d="M12 5 4.500 18h5.200L12 13.200 14.300 18h5.200z"/>'], RSF = { T:'toilets', W:'drinking water', S:'showers', B:'barbecues', H:'room for trucks', D:'dump point' };
+  function rsMap(lat, lon) {   // rest areas from a fair way out, the others when you're closer in
+    if (!rsLayer) return; var z0 = zoom >= 14 ? 2 : zoom >= 9 ? 0 : -1;
+    if (!S.rest || z0 < 0) { if (rsDrawn) { rsLayer.clearLayers(); rsDrawn = ''; } return; }
+    loadRs().then(function (R) {
+      if (!R || !S.rest || z0 < 0) return; var w = Math.min(1.6, 0.03 * Math.pow(2, 15 - Math.min(15, zoom)));
+      var L_ = R.p.filter(function (m) { return m[2] <= (z0 === 2 ? 2 : 0) && Math.abs(m[0] - lat) < w && Math.abs(m[1] - lon) < w * 1.27; });
+      if (L_.length > 90) L_ = L_.sort(function (a, b) { return Math.hypot(a[0] - lat, (a[1] - lon) * 0.79) - Math.hypot(b[0] - lat, (b[1] - lon) * 0.79); }).slice(0, 90);
+      var k = L_.map(function (m) { return m[0] + ',' + m[1]; }).sort().join('|'); if (k === rsDrawn) return; rsDrawn = k; rsLayer.clearLayers();
+      L_.forEach(function (m) {
+        L.marker([m[0], m[1]], { zIndexOffset:2, keyboard:false, icon:L.divIcon({ className:'', iconSize:[24, 24], iconAnchor:[12, 12], html:'<div class="rsk k' + m[2] + (m[5] === 'Listed as closed' ? ' shut' : '') + '"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" fill-rule="evenodd">' + (RSI[m[2]] || RSI[0]) + '</svg></div>' }) })
+          .on('click', function () { rsSay(m); }).addTo(rsLayer);
+      });
+    });
+  }
+  function rsSay(m) {   // its name, what's there, and how far
+    var me = fix && !gpsLost ? { lat:fix.lat, lon:fix.lon } : null, f = String(m[4] || '').split('').map(function (c) { return RSF[c]; }).filter(Boolean).join(', '), nm = m[3] || RSK[m[2]];
+    srchMsg([nm + (new RegExp(RSK[m[2]].split(' ')[0], 'i').test(nm) || m[2] === 2 && /camp/i.test(nm) ? '' : ' (' + RSK[m[2]].toLowerCase() + ')'), me ? kmText(dist(me.lat, me.lon, m[0], m[1])) : '', f ? f.charAt(0).toUpperCase() + f.slice(1) : '', m[5] || ''].filter(Boolean).join(' \u00b7 '));
+  }
   // ==== 1.51: the speed limit changes at the sign itself. The road data changes at the nearest join in the map, up to a few hundred metres off ====
   // Signs only ever move the change: one that the road data doesn't agree with within 250 m is dropped.
   var zsList = [], sgOn = null, sgRoad = '', sgPrev = 0, sgAt = [0, 0];
@@ -5340,14 +5375,14 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
     'Pharmacy':'\uD83D\uDC8A', 'Hospital':'\uD83C\uDFE5', 'Medical centre':'\uD83E\uDE7A', 'Dentist':'\uD83E\uDDB7', 'Vet':'\uD83D\uDC3E', 'Pet shop':'\uD83D\uDC3E', 'Police station':'\uD83D\uDC6E', 'Fire station':'\uD83D\uDE92', 'Ambulance station':'\uD83D\uDE91',
     'Library':'\uD83D\uDCDA', 'School':'\uD83C\uDFEB', 'Kindergarten':'\uD83E\uDDF8', 'Childcare':'\uD83E\uDDF8', 'University':'\uD83C\uDF93', 'College':'\uD83C\uDF93', 'Bank':'\uD83C\uDFE6', 'ATM':'\uD83C\uDFE7', 'Post office':'\uD83D\uDCEE', 'Toilets':'\uD83D\uDEBB', 'Church':'\u26EA', 'Cinema':'\uD83C\uDFAC', 'Theatre':'\uD83C\uDFAD',
     'Supermarket':'\uD83D\uDED2', 'Shopping centre':'\uD83D\uDECD\uFE0F', 'Hardware store':'\uD83D\uDD28', 'Bakery':'\uD83E\uDD50', 'Butcher':'\uD83E\uDD69', 'Hairdresser':'\uD83D\uDC88', 'Park':'\uD83C\uDF33', 'Reserve':'\uD83C\uDF33', 'Garden':'\uD83C\uDF37', 'National park':'\uD83C\uDFDE\uFE0F', 'Dog park':'\uD83D\uDC15', 'Playground':'\uD83D\uDEDD', 'Sports ground':'\u26BD', 'Sports centre':'\uD83C\uDFC0',
-    'Gym':'\uD83C\uDFCB\uFE0F', 'Swimming pool':'\uD83C\uDFCA', 'Golf course':'\u26F3', 'Stadium':'\uD83C\uDFDF\uFE0F', 'BBQ':'\uD83C\uDF56', 'Picnic area':'\uD83E\uDDFA', 'Camping':'\u26FA', 'Caravan park':'\uD83D\uDE90', 'Hotel':'\uD83D\uDECF\uFE0F', 'Motel':'\uD83D\uDECF\uFE0F', 'Lookout':'\uD83D\uDD2D', 'Museum':'\uD83C\uDFDB\uFE0F', 'Gallery':'\uD83D\uDDBC\uFE0F', 'Zoo':'\uD83E\uDD81',
+    'Gym':'\uD83C\uDFCB\uFE0F', 'Swimming pool':'\uD83C\uDFCA', 'Golf course':'\u26F3', 'Stadium':'\uD83C\uDFDF\uFE0F', 'BBQ':'\uD83C\uDF56', 'Picnic area':'\uD83E\uDDFA', 'Camping':'\u26FA', 'Rest area':'\uD83C\uDD7F\uFE0F', 'Caravan park':'\uD83D\uDE90', 'Hotel':'\uD83D\uDECF\uFE0F', 'Motel':'\uD83D\uDECF\uFE0F', 'Lookout':'\uD83D\uDD2D', 'Museum':'\uD83C\uDFDB\uFE0F', 'Gallery':'\uD83D\uDDBC\uFE0F', 'Zoo':'\uD83E\uDD81',
     'Train station':'\uD83D\uDE89', 'Airport':'\u2708\uFE0F', 'Beach':'\uD83C\uDFD6\uFE0F', 'Waterfall':'\uD83D\uDCA7', 'Boat ramp':'\u26F5', 'Marina':'\u26F5', 'Tip':'\u267B\uFE0F', 'Recycling':'\u267B\uFE0F', 'Plant nursery':'\uD83E\uDEB4', 'Shop':'\uD83D\uDECD\uFE0F', 'Suburb':'\uD83C\uDFD8\uFE0F',
     'Convenience store':'\uD83C\uDFEA', 'Florist':'\uD83D\uDC90', 'Attraction':'\u2B50', 'Department store':'\uD83C\uDFEC', 'Discount store':'\uD83C\uDFF7\uFE0F', 'Clothes shop':'\uD83D\uDC55', 'Shoe shop':'\uD83D\uDC5F', 'Electronics shop':'\uD83D\uDD0C', 'Phone shop':'\uD83D\uDCF1', 'Book shop':'\uD83D\uDCD6', 'Newsagent':'\uD83D\uDCF0', 'Fruit shop':'\uD83C\uDF4E', 'Deli':'\uD83E\uDDC0', 'Sweets':'\uD83C\uDF6C', 'Beauty salon':'\uD83D\uDC85', 'Optometrist':'\uD83D\uDC53', 'Laundromat':'\uD83E\uDDFA', 'Dry cleaner':'\uD83E\uDDFA', 'Op shop':'\u267B\uFE0F', 'Toy shop':'\uD83E\uDDF8', 'Game shop':'\uD83C\uDFAE', 'Music shop':'\uD83C\uDFB5', 'Jeweller':'\uD83D\uDC8D', 'Sports shop':'\uD83C\uDFBD', 'Outdoor shop':'\uD83C\uDF92', 'Fishing shop':'\uD83C\uDFA3', 'Fishing spot':'\uD83C\uDFA3', 'Market':'\uD83E\uDDFA', 'Community centre':'\uD83C\uDFE0', 'Community service':'\uD83E\uDD1D', 'Place of worship':'\uD83D\uDED0', 'Mosque':'\uD83D\uDD4C', 'Synagogue':'\uD83D\uDD4D', 'Temple':'\uD83D\uDED5', 'Cemetery':'\uD83E\uDEA6', 'Court':'\u2696\uFE0F', 'Town hall':'\uD83C\uDFDB\uFE0F', 'Government office':'\uD83C\uDFDB\uFE0F', 'Arts centre':'\uD83C\uDFAD', 'Theme park':'\uD83C\uDFA2', 'Bowling':'\uD83C\uDFB3', 'Racecourse':'\uD83C\uDFC7', 'Mountain':'\u26F0\uFE0F', 'Cave':'\u26F0\uFE0F', 'Furniture shop':'\uD83D\uDECB\uFE0F', 'Camera shop':'\uD83D\uDCF7', 'Tattooist':'\uD83D\uDD8B\uFE0F', 'Physio':'\uD83E\uDE7A', 'Basketball court':'\uD83C\uDFC0', 'Netball court':'\uD83C\uDFC0', 'Skate park':'\uD83D\uDEF9', 'BMX track':'\uD83D\uDEB2', 'Bowls club':'\uD83C\uDFB3', 'Footy oval':'\uD83C\uDFC9', 'Soccer pitch':'\u26BD', 'Futsal court':'\u26BD', 'Cricket nets':'\uD83C\uDFCF', 'Cricket ground':'\uD83C\uDFCF', 'Tennis court':'\uD83C\uDFBE' };
   // other words people use for each kind of place
   var PWORDS = { 'Fast food':'takeaway take away burgers', 'Cafe':'coffee', 'Restaurant':'food dinner', 'Petrol station':'fuel servo service gas diesel', 'Pub':'hotel tavern', 'Bottle shop':'bottlo liquor alcohol beer wine', 'Supermarket':'groceries grocery food',
     'Convenience store':'milk milkbar', 'Pharmacy':'chemist', 'Medical centre':'doctor gp clinic', 'Hospital':'emergency', 'Police station':'cops', 'Toilets':'loo dunny public restroom bathroom', 'EV charger':'charging electric chargers', 'Reserve':'park parkland', 'Garden':'park',
     'National park':'state bush', 'Dog park':'off leash', 'Sports ground':'oval field pitch', 'Gym':'fitness', 'Swimming pool':'aquatic swim leisure', 'Mechanic':'car repair garage service', 'Tyre shop':'tyres', 'Hardware store':'tools', 'Shopping centre':'mall shops plaza',
-    'Train station':'railway', 'Lookout':'viewpoint view', 'Camping':'campground campsite camp', 'Hotel':'accommodation', 'Motel':'accommodation', 'Cinema':'movies', 'Kindergarten':'kinder', 'Childcare':'daycare child care', 'Plant nursery':'garden centre plants', 'Op shop':'charity second hand',
+    'Train station':'railway', 'Lookout':'viewpoint view', 'Camping':'campground campsite camp ground', 'Rest area':'rest stop stops truck stop driver reviver', 'Hotel':'accommodation', 'Motel':'accommodation', 'Cinema':'movies', 'Kindergarten':'kinder', 'Childcare':'daycare child care', 'Plant nursery':'garden centre plants', 'Op shop':'charity second hand',
     'Tip':'transfer rubbish dump', 'Church':'worship', 'Motorcycle shop':'motorbike bike', 'Bike shop':'bicycle cycle', 'Sports centre':'recreation stadium', 'Picnic area':'bbq', 'BBQ':'barbecue barbeque', 'Car park':'parking', 'Vet':'veterinary animal', 'Boat ramp':'boat launch',
     'Basketball court':'hoops netball courts', 'Netball court':'courts', 'Tennis court':'courts', 'Futsal court':'courts indoor soccer', 'Skate park':'skatepark skateboard bmx', 'Footy oval':'football afl ground', 'Soccer pitch':'football field ground', 'Cricket nets':'practice', 'Bowls club':'bowling lawn', 'BMX track':'bike pump', 'Cricket ground':'oval', 'Racecourse':'races horse racing', 'Government office':'govt' };
   var PNICK = { maccas:'mcdonalds', macas:'mcdonalds', macdonalds:'mcdonalds', mackers:'mcdonalds', hjs:'hungry jacks', woolies:'woolworths', '711':'7 eleven', 'burger king':'hungry jacks', 'seven eleven':'7 eleven', 'dan murphy':'dan murphys', jb:'jb hi fi', hj:'hungry jacks',
@@ -6080,6 +6115,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
         if (LOCAL && LOCAL.set) for (x = Math.floor((BOX.w + 180) * 10); x <= Math.floor((BOX.e + 180) * 10); x++) for (y = Math.floor((BOX.s + 90) * 10); y <= Math.floor((BOX.n + 90) * 10); y++)
           if (LOCAL.set[x + '_' + y]) { jobs.unshift('data/c/' + x + '_' + y + '.json?v=' + LOCAL.version); if (LOCAL.num) jobs.unshift('data/c/h/' + x + '_' + y + '.json?v=' + LOCAL.version); if (LOCAL.ar) jobs.unshift('data/c/a/' + x + '_' + y + '.json?v=' + LOCAL.version); }   // 1.51: house numbers, and what AR uses
         if (LOCAL && LOCAL.em) jobs.unshift('data/c/em.json?v=' + LOCAL.version);
+        if (LOCAL && LOCAL.rs) jobs.unshift('data/c/rs.json?v=' + LOCAL.version);
         if (LOCAL && LOCAL.set) { jobs.unshift('data/wide.json?v=' + LOCAL.version, 'data/cams.json?v=' + LOCAL.version); if (LOCAL.places) jobs.unshift('data/places.json?v=' + LOCAL.version, 'data/shapes.json?v=' + LOCAL.version); }   // state view and grouped cameras
         var n = jobs.length, i = 0, done = 0, fail = 0, bytes = 0, tok = 0; full = false;
         var sig = [n, pmNone ? 'ofm' : pmId, VM ? VM.id : '', LOCAL ? LOCAL.version : ''].join('|'), no = new Map(), got = new Uint8Array(n + 3), was = part(), wrote = 0, since = 0;
@@ -6526,7 +6562,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
       var b0 = Math.hypot(M[1][0] - M[0][0], M[1][1] - M[0][1]) || 1, bx = (M[1][0] - M[0][0]) / b0, by = (M[1][1] - M[0][1]) / b0;
       M.unshift([M[0][0] - bx * 40, M[0][1] - by * 40]);   // and a little behind you
       for (i = 1; i < M.length; i++) S_.push(S_[i - 1] + Math.hypot(M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1]));
-      s.M = M; s.S = S_; s.len = S_[S_.length - 1]; s.t0 = ar.built;
+      s.M = M; s.S = S_; s.len = S_[S_.length - 1]; s.t0 = ar.built; s.on = W.on;
       // is it a divided road? Another line of the same road beside this one, running the same way or straight back
       s.div = fw || !ramp && snapWays.some(function (w) {
         if (W.on[wayKey(w)] || rkey(w.name) !== cur || P.lat < w.b[0] - 0.0002 || P.lat > w.b[1] + 0.0002 || P.lon < w.b[2] - 0.0003 || P.lon > w.b[3] + 0.0003) return false;
@@ -6599,6 +6635,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
         (f && Array.isArray(f.br) ? f.br : []).forEach(function (b) { var q = xy({ lat:b[0], lon:b[1] }), z = arNear(s, q[0], q[1]); if (z.d > 16 || z.s < 44) return; var t = arAt(s, z.s).t, d = Math.abs(diff(b[3] || 0, Math.atan2(t[0], t[1]) * 180 / Math.PI)); if (b[3] != null && Math.min(d, 180 - d) > 40) return; s.items.push({ k:'H', lat:b[0], lon:b[1], s:z.s, h:b[2] / 10 }); }); });
     }
     ar.sc = s; if (!s.M) s.t0 = 0;
+    if (!ar.stream) { try { s.G = arGround(s); } catch (e) { s.G = null; } }   // 1.53
     put('arRoad', signWant); $('arRoad').style.fontSize = signWant.length > 22 ? '19px' : '';
     var hn = shown != null ? shown : heading; put('arDir', hn == null ? '' : cardinal(hn));
     put('arSpd', (gpsLost || !fix ? '\u2013' : Math.round(fix.v * 3.6 < 2 ? 0 : fix.v * 3.6)) + ' km/h');
@@ -6653,7 +6690,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
     var k2 = 1 - Math.exp(-dt / 0.7); if (!ar.seen) { k2 = 1; ar.seen = 1; }
     ar.off[0] += (tx - ar.off[0]) * k2; ar.off[1] += (ty - ar.off[1]) * k2;
     ar.fade += ((s.M && !offRoad && !gpsLost && q.d < 60 ? 1 : 0) - ar.fade) * (1 - Math.exp(-dt / 0.35));
-    return { x:x + ar.off[0], y:y + ar.off[1], yaw:yaw, s:q ? q.s : 0 };
+    return { x:x + ar.off[0], y:y + ar.off[1], yaw:yaw, s:q ? q.s : 0, a:on ? Math.abs(diff(on.h, yaw)) : 0 };
   }
   var arNo = null, arNoFor = '';
   function arNum(v, over) {   // the speed zone as it's painted on a road
@@ -6662,6 +6699,253 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
     c.strokeStyle = over ? '#ff3b3b' : 'rgba(255,72,72,.85)'; c.lineWidth = 17; c.beginPath(); c.arc(100, 100, 88, 0, 7); c.stroke();
     c.fillStyle = '#fff'; c.font = '800 ' + (v > 99 ? 82 : 104) + 'px -apple-system, Helvetica, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v, 100, 106);
     return cv;
+  }
+  // ==== 1.53: the view with the camera off: the map laid out on the ground, with the buildings standing on it ====
+  // The same map pieces the street directory is drawn from (z14), read here: parks, water, schools, shops, railways and buildings.
+  var GT = {}, GW = { landuse:1, landcover:1, park:1, water:1, building:1, transportation:1 }, GCL = { school:'luse', kindergarten:'luse', college:'luse', university:'luse', hospital:'luse', retail:'retail', commercial:'retail', industrial:'indus', cemetery:'luse2', stadium:'luse2', pitch:'luse2', playground:'luse2', track:'luse2' }, GORD = { luse:1, indus:1, retail:1, grass:2, res:3, park:4, luse2:5, water:6 };
+  function mvtRead(buf) {   // one piece of the map (Mapbox vector tile): { layer: [{ c: class, s: subclass, h: height, b: bridge or tunnel, t: type, g: [[x, y, x, y...]...] }] }
+    var B = new Uint8Array(buf), p = 0, out = {}, U8 = window.TextDecoder ? new TextDecoder() : null;
+    function vi() { var r = 0, s = 0, b; do { b = B[p++]; if (s < 32) r |= (b & 127) << s; s += 7; } while (b > 127); return r >>> 0; }
+    function skip(w) { if (w === 0) { while (B[p++] > 127) ; } else if (w === 2) { var n = vi(); p += n; } else if (w === 5) p += 4; else if (w === 1) p += 8; else throw new Error('tile'); }
+    function str(n) { var a = B.subarray(p, p + n); p += n; return U8 ? U8.decode(a) : String.fromCharCode.apply(null, a); }
+    function val(end) { var v = null; while (p < end) { var t = vi(), w = t & 7; if (t === 10) v = str(vi()); else if (w === 0) v = vi(); else if (t === 21) { v = new DataView(B.buffer, B.byteOffset + p, 4).getFloat32(0, true); p += 4; } else if (t === 25) { v = new DataView(B.buffer, B.byteOffset + p, 8).getFloat64(0, true); p += 8; } else skip(w); } p = end; return v; }
+    while (p < B.length) {
+      var t0 = vi(); if (t0 !== 26) { skip(t0 & 7); continue; }
+      var e0 = vi(); e0 += p; var name = '', F = [], K = [], V = [], ext = 4096;
+      while (p < e0) { var t = vi(), n; if (t === 10) name = str(vi()); else if (t === 18) { n = vi(); F.push([p, p + n]); p += n; } else if (t === 26) K.push(str(vi())); else if (t === 34) { n = vi(); V.push(val(p + n)); } else if (t === 40) ext = vi(); else skip(t & 7); }
+      p = e0; if (!GW[name]) continue;
+      var L = out[name] = [], k4 = 4096 / ext;
+      F.forEach(function (f) {
+        p = f[0]; var P = {}, ty = 0, g = [], end;
+        while (p < f[1]) {
+          var t = vi(); if (t === 18) { end = vi(); end += p; while (p < end) { var a = vi(), b = vi(); P[K[a]] = V[b]; } }
+          else if (t === 24) ty = vi();
+          else if (t === 34) {
+            if (name === 'transportation' && P['class'] !== 'rail' && !(P['class'] === 'transit' && /tram|light_rail/.test(P.subclass || '')) || name === 'landcover' && !/^(grass|wood|forest)$/.test(P['class']) || name === 'landuse' && !GCL[P['class']]) { p = f[1]; return; }
+            end = vi(); end += p; var x = 0, y = 0, r = null;
+            while (p < end) { var c = vi(), id = c & 7, m = c >> 3; if (id === 7) { continue; } while (m--) { var dx = vi(), dy = vi(); x += dx >>> 1 ^ -(dx & 1); y += dy >>> 1 ^ -(dy & 1); if (id === 1) g.push(r = []); r.push(x * k4, y * k4); } }
+          } else skip(t & 7);
+        }
+        L.push({ c:P['class'], s:P.subclass, h:+P.render_height || 0, b:P.brunnel, t:ty, g:g });
+      });
+      p = e0;
+    }
+    return out;
+  }
+  function gSlim(r) {   // an outline without the corners that hardly turn. Fewer to draw, and you can't tell
+    var o = [], n = r.length / 2, i; if (n > 1 && r[0] === r[2 * n - 2] && r[1] === r[2 * n - 1]) n--;
+    for (i = 0; i < n; i++) {
+      var a = o.length ? o.length - 2 : -1, ax = a < 0 ? r[2 * n - 2] : o[a], ay = a < 0 ? r[2 * n - 1] : o[a + 1], x = r[2 * i], y = r[2 * i + 1], j = (i + 1) % n, bx = r[2 * j], by = r[2 * j + 1], l = Math.hypot(bx - ax, by - ay) || 1;
+      if (Math.abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / l > 1.1) o.push(x, y);
+    }
+    return o;
+  }
+  function gArea(r) { var s = 0, n = r.length, i; for (i = 0; i < n; i += 2) { var j = (i + 2) % n; s += r[i] * r[j + 1] - r[j] * r[i + 1]; } return s / 2; }
+  function gTile(x, y) {
+    var k = x + '/' + y, q = GT[k]; if (q && (q.A || Date.now() - q.at < 20000)) { q.use = Date.now(); return q.A ? q : null; }
+    q = GT[k] = { at:Date.now(), use:Date.now() }; var K = Object.keys(GT); if (K.length > 9) K.sort(function (a, b) { return GT[a].use - GT[b].use; }).slice(0, K.length - 9).forEach(function (o) { delete GT[o]; });
+    hdTile(14, x, y).then(function (d) {
+      var T = d && (d.byteLength || d.length) ? mvtRead(d) : {}, A = [], b = [], R_ = [], TR = [], ox = x * 4096, oy = y * 4096;
+      function abs(r) { for (var i = 0; i < r.length; i += 2) { r[i] += ox; r[i + 1] += oy; } return r; }
+      function box(r) { var a = [1e12, 1e12, -1e12, -1e12]; for (var i = 0; i < r.length; i += 2) { a[0] = Math.min(a[0], r[i]); a[1] = Math.min(a[1], r[i + 1]); a[2] = Math.max(a[2], r[i]); a[3] = Math.max(a[3], r[i + 1]); } return a; }
+      function area(k, f) {   // an outline and the holes in it
+        var cur = null; f.g.forEach(function (r) { r = gSlim(r); if (r.length < 6) return; var s = gArea(r); if (s > 0) { if (s < 130) { cur = null; return; } r = abs(r); A.push(cur = { k:k, r:[r], b:box(r), w:/^(wood|forest)$/.test(f.c) }); } else if (cur && s < -60) cur.r.push(abs(r)); });
+      }
+      (T.landcover || []).forEach(function (f) { if (/^(meadow|grassland)$/.test(f.s || '')) return; area(/^(park|recreation_ground|village_green)$/.test(f.s || '') ? 'res' : 'grass', f); });
+      (T.landuse || []).forEach(function (f) { if (f.t === 3) area(GCL[f.c], f); }); (T.park || []).forEach(function (f) { if (f.t === 3) area('park', f); }); (T.water || []).forEach(function (f) { if (f.t === 3 && !f.b) area('water', f); });
+      A.sort(function (a, b) { return GORD[a.k] - GORD[b.k]; });
+      (T.building || []).forEach(function (f) { f.g.forEach(function (r) {   // courtyards are left out
+        r = gSlim(r); if (r.length < 6 || r.length > 80) return; var s = gArea(r); if (s < 90) return; r = abs(r); var q = box(r); b.push({ r:r, h:Math.max(2.5, Math.min(26, f.h || 5)), b:q, x:(q[0] + q[2]) / 2, y:(q[1] + q[3]) / 2 }); }); });
+      (T.transportation || []).forEach(function (f) { if (f.t === 2 && !f.b) f.g.forEach(function (r) { r = abs(r); (f.c === 'transit' ? TR : R_).push({ r:r, b:box(r) }); }); });
+      q.A = A; q.B = b; q.R = R_; q.TR = TR; ar.gd = 0;
+    }).catch(function () {});
+    return null;
+  }
+  function gCut(r, a) {   // an outline cut off at a box, corners as [x, y]
+    [[0, a[0], 1], [0, a[2], -1], [1, a[1], 1], [1, a[3], -1]].forEach(function (e) {
+      var o = [], n = r.length, i, k = e[0], v = e[1], s = e[2];
+      for (i = 0; i < n; i++) { var p = r[i], q = r[(i + 1) % n], u = (p[k] - v) * s >= 0, w = (q[k] - v) * s >= 0; if (u) o.push(p); if (u !== w) { var t = (v - p[k]) / (q[k] - p[k]); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }
+      r = o;
+    });
+    return r;
+  }
+  // A house for every address on the state's list, where the map has no outline of the real one. The place and the street it faces are real, the shape isn't
+  var HX = {};
+  function gHomes(k) {   // one square's addresses, sorted into small boxes: 'y/x' -> [{ la, lo, n: street }]
+    var f = numFiles[k]; if (!f || !f.d) { loadNums(k); return null; } var h = HX[k]; if (h && h.v === f.v) return h.g;
+    var K = Object.keys(HX); if (K.length > 3) delete HX[K[0]];
+    var g = {}, p = k.split('_'), y0 = p[1] / 10 - 90, x0 = p[0] / 10 - 180;
+    Object.keys(f.d).forEach(function (n) {
+      var a = f.d[n], t = Array.isArray(a) && a[0], i = 0, y = 0, x = 0, key = rkey(n); if (typeof t !== 'string') return;
+      function next() { var r = 0, b = 0, c; do { c = t.charAt(i++); c = (c === '#' ? 92 : c.charCodeAt(0)) - 63; r |= (c & 31) << b; b += 5; } while (c >= 32); return r & 1 ? ~(r >> 1) : r >> 1; }
+      while (i < t.length) { next(); y += next(); x += next(); var la = y0 + y * 2e-5, lo = x0 + x * 2e-5, q = Math.floor(la * 400) + '/' + Math.floor(lo * 320); (g[q] || (g[q] = [])).push({ la:la, lo:lo, n:key, i:(y * 7 + x * 13 & 1023) }); }
+    });
+    HX[k] = { v:f.v, g:g }; return g;
+  }
+  function gHouses(s, G, fx, fy) {
+    if (!LOCAL || !LOCAL.num || !LOCAL.set || ar.bq != null && ar.bq < 60) return [];
+    var P = s.P, out = [], ks = {}, ways = {}, py = 330 / 111320, px = 330 / s.kx, dy, dx, shops = G.A.filter(function (a) { return a.k === 'retail' || a.k === 'indus'; });
+    [[0, 0], [fx * 1.5, fy * 1.5]].forEach(function (q) { ks[cellKey(P.lat + q[1] / 111320, P.lon + q[0] / s.kx)] = 1; });
+    snapWays.forEach(function (w) { if (!w.name || P.lat < w.b[0] - py || P.lat > w.b[1] + py || P.lon < w.b[2] - px || P.lon > w.b[3] + px) return; var n = rkey(w.name); (ways[n] || (ways[n] = [])).push(w.g); });
+    function face(o) {   // the way its street runs beside it, and which side of the street it's on
+      var best = 1e9; (ways[o.n] || []).forEach(function (g) { for (var i = 1; i < g.length; i++) { var ax = (g[i - 1].lon - o.lo) * s.kx, ay = (g[i - 1].lat - o.la) * 111320, bx = (g[i].lon - g[i - 1].lon) * s.kx, by = (g[i].lat - g[i - 1].lat) * 111320, l = bx * bx + by * by; if (!l) continue; var t = Math.max(0, Math.min(1, -(ax * bx + ay * by) / l)), cx = ax + bx * t, cy = ay + by * t, d = Math.hypot(cx, cy); if (d < best) { best = d; l = Math.sqrt(l); o.t = [bx / l, by / l]; o.f = d > 0.5 ? [-cx / d, -cy / d] : [-by / l, bx / l]; } } });
+      o.d = best;
+    }
+    Object.keys(ks).forEach(function (k) {
+      var g = gHomes(k); if (!g) return; var cy = Math.floor(P.lat * 400), cx = Math.floor(P.lon * 320);
+      for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) (g[(cy + dy) + '/' + (cx + dx)] || []).forEach(function (o) {
+        var x = (o.lo - P.lon) * s.kx, y = (o.la - P.lat) * 111320, d = Math.hypot(x, y); if (d > 235 || (x * fx + y * fy) / 150 < -35 || G.has(x, y)) return;
+        if (o.d == null || o.d > 1e8) face(o); if (o.d > 70 || o.d < 6) return;
+        var bk_ = Math.max(4, 20.5 - o.d); x += o.f[0] * bk_; y += o.f[1] * bk_; out.push({ x:x, y:y, d:d, t:o.t, i:o.i, o:o });
+      });
+    });
+    out.sort(function (a, b) { return a.o.la - b.o.la || a.o.lo - b.o.lo; }); var kept = [], box = {};   // the same one of two always wins, wherever you're looking from
+    out.forEach(function (h) {   // flats have dozens of numbers on one spot, and next door can be too close for two
+      var bx = Math.floor(h.x / 12), by = Math.floor(h.y / 12), i, j;
+      for (i = -1; i <= 1; i++) for (j = -1; j <= 1; j++) if ((box[(bx + i) + '/' + (by + j)] || []).some(function (q) { return Math.hypot(q.x - h.x, q.y - h.y) < 11.5; })) return;
+      if (G.B.some(function (b) { return h.x > b.b[0] - 5 && h.x < b.b[2] + 5 && h.y > b.b[1] - 5 && h.y < b.b[3] + 5; })) return;
+      if (shops.some(function (a) { var r = a.R[0], n = r.length, q = false, m; for (i = 0, m = n - 1; i < n; m = i++) if ((r[i][1] > h.y) !== (r[m][1] > h.y) && h.x < (r[m][0] - r[i][0]) * (h.y - r[i][1]) / (r[m][1] - r[i][1]) + r[i][0]) q = !q; return q; })) return;
+      if (G.N.some(function (n) { if (n.b && (h.x < n.b[0] - 9 || h.x > n.b[2] + 9 || h.y < n.b[1] - 9 || h.y > n.b[3] + 9)) return false; for (var i = 1; i < n.c.length; i++) { var a = n.c[i - 1], b = n.c[i], ex = b[0] - a[0], ey = b[1] - a[1], l = ex * ex + ey * ey || 1, t = Math.max(0, Math.min(1, ((h.x - a[0]) * ex + (h.y - a[1]) * ey) / l)); if (Math.hypot(a[0] + ex * t - h.x, a[1] + ey * t - h.y) < n.h + 6.5) return true; } return false; })) return;   // not on a street
+      if (s.M && arNear(s, h.x, h.y).d < (s.half || 4) + 7) return;
+      h.u = s.M ? arNear(s, h.x, h.y).s : 0; kept.push(h); (box[bx + '/' + by] || (box[bx + '/' + by] = [])).push(h);
+    });
+    return kept.length > 120 ? kept.sort(function (a, b) { return a.d - b.d; }).slice(0, 120) : kept;
+  }
+  // ==== 1.54: the scenery beside the road, for the camera-off view only: data/c/w/<small square>.json, 40 to a degree. Real building outlines, trees,
+  // street lights, zebra crossings, lane arrows, big signs and, in the city, footpaths, medians and tram track. Nothing else ever loads or draws these ====
+  var WF = {}, WNONE = { g:{}, B:[], m:[], z:[], a:[], s:[] };
+  function wRead(d, fx, fy) {
+    var la0 = fy / 40 - 90, lo0 = fx / 40 - 180, U = 5e-6, o = { g:{}, B:[], m:[], z:d.z || [], a:d.a || [], s:d.g || [] };
+    function n(s, i) { var c = s.charCodeAt(i); return c > 92 ? c - 36 : c - 35; }
+    function put_(s, step, k, more) { s = typeof s === 'string' ? s : ''; for (var i = 0; i + step <= s.length; i += step) { var q = { k:k, la:la0 + (n(s, i) * 90 + n(s, i + 1)) * U, lo:lo0 + (n(s, i + 2) * 90 + n(s, i + 3)) * U, i:n(s, i + 1) * 7 + n(s, i + 3) * 13 & 1023 }; if (more) more(q, i + 4, s); var b = Math.floor(q.la * 800) + '/' + Math.floor(q.lo * 640); (o.g[b] || (o.g[b] = [])).push(q); } }
+    put_(d.b, 8, 'b', function (q, i, s) { q.l = n(s, i) / 2; q.w = n(s, i + 1) / 2; q.a = n(s, i + 2) * 2; q.h = n(s, i + 3) / 2; });
+    put_(d.t, 6, 't', function (q, i, s) { q.h = n(s, i) / 2; q.r = n(s, i + 1) / 5; });
+    put_(d.l, 4, 'l');
+    function line(s, f) { var i = 0, a = 0, b = 0, L = [], bb = [1e9, 1e9, -1e9, -1e9]; function v() { var r = 0, t = 0, c; do { c = s.charCodeAt(i++) - 63; r |= (c & 31) << t; t += 5; } while (c >= 32); return r & 1 ? ~(r >> 1) : r >> 1; } while (i < s.length) { a += v(); b += v(); L.push([a / f, b / f]); bb[0] = Math.min(bb[0], a / f); bb[1] = Math.min(bb[1], b / f); bb[2] = Math.max(bb[2], a / f); bb[3] = Math.max(bb[3], b / f); } return { L:L, b:bb }; }
+    (d.B || []).forEach(function (e) { var q = line(e[1], 1e5); q.h = e[0]; if (q.L.length > 2) o.B.push(q); });
+    (d.m || []).forEach(function (e) { var q = line(e[1], 5e5); q.t = e[0]; if (q.L.length > 2) o.m.push(q); });
+    return o;
+  }
+  function wGet(fx, fy) {   // the small square's scenery. WNONE: nothing there. 0: on its way. null: not to be had, so the map's own buildings and the plain houses stand in
+    var c = localCells[(fx >> 2) + '_' + (fy >> 2)], a = c && arFile(c); if (!a || !a.w) return null;
+    if (a.w.indexOf(fx % 4 + 4 * (fy % 4)) < 0) return WNONE;
+    var k = fx + '_' + fy, v = LOCAL.version, f = WF[k], now = Date.now();
+    if (f && f.v === v) { f.use = now; if (f.o) return f.o; if (f.no ? now - f.no < 30000 : now - f.at < 30000) return f.no || now - f.at > 6000 ? null : 0; }
+    f = WF[k] = { v:v, at:now, use:now };
+    fetch('data/c/w/' + k + '.json?v=' + v).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      f.o = wRead(d || {}, fx, fy); ar.gd = 0; var K = Object.keys(WF); if (K.length > 14) K.sort(function (p, q) { return WF[p].use - WF[q].use; }).slice(0, K.length - 14).forEach(function (q) { delete WF[q]; });
+    }).catch(function () { f.no = Date.now(); });
+    return 0;
+  }
+  function wScene(s, G, fx, fy, al) {   // once a second: which of it stands round you
+    var P = s.P, S_ = {}, on = false, x0 = Math.floor((P.lon + (fx - 330) / s.kx + 180) * 40), x1 = Math.floor((P.lon + (fx + 330) / s.kx + 180) * 40), y0 = Math.floor((P.lat + (fy - 330) / 111320 + 90) * 40), y1 = Math.floor((P.lat + (fy + 330) / 111320 + 90) * 40), x, y, F = [];
+    for (x = x0; x <= x1; x++) for (y = y0; y <= y1; y++) { var o = wGet(x, y); S_[x + '_' + y] = o; if (o !== null) on = true; if (o) F.push(o); }
+    G.has = function (px, py) { return !!LOCAL.wb && S_[Math.floor((P.lon + px / s.kx + 180) * 40) + '_' + Math.floor((P.lat + py / 111320 + 90) * 40)] !== null; };
+    G.T = []; G.L = []; G.W = []; G.Z = []; G.S = []; G.M = [[], [], [], []]; G.U = []; if (!on) return;
+    var bx, by, bx0 = Math.floor((P.lon + (fx - 280) / s.kx) * 640), bx1 = Math.floor((P.lon + (fx + 280) / s.kx) * 640), by0 = Math.floor((P.lat + (fy - 280) / 111320) * 800), by1 = Math.floor((P.lat + (fy + 280) / 111320) * 800), hv = Math.hypot(fx, fy) || 1, ux = fx / hv, uy = fy / hv, H_ = s.half || 4;
+    F.forEach(function (o) {
+      for (bx = bx0; bx <= bx1; bx++) for (by = by0; by <= by1; by++) (o.g[by + '/' + bx] || []).forEach(function (q) {
+        var x = (q.lo - P.lon) * s.kx, y = (q.la - P.lat) * 111320, d = Math.hypot(x, y), a = x * ux + y * uy; if (a < -38 || d > (q.k === 'b' ? 262 : q.k === 't' ? 205 : 190)) return;
+        (q.k === 'b' ? G.W : q.k === 't' ? G.T : G.L).push({ k:q.k, q:q, x:x, y:y, d:d, i:q.i });
+      });
+      o.B.forEach(function (q) {
+        if (q.b[2] < P.lat + (fy - 330) / 111320 || q.b[0] > P.lat + (fy + 330) / 111320 || q.b[3] < P.lon + (fx - 330) / s.kx || q.b[1] > P.lon + (fx + 330) / s.kx) return;
+        var r = q.L.map(function (p) { return [(p[1] - P.lon) * s.kx, (p[0] - P.lat) * 111320]; }), b = [1e9, 1e9, -1e9, -1e9]; r.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); });
+        var A = 0, i, n = r.length; for (i = 0; i < n; i++) A += r[i][0] * r[(i + 1) % n][1] - r[(i + 1) % n][0] * r[i][1]; if (A > 0) r.reverse();   // the way round the walls are drawn
+        var x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2, d = Math.hypot(x, y); if (d < 285 && x * ux + y * uy > -45) G.W.push({ r:r, b:b, h:q.h || 5, x:x, y:y, d:d });
+      });
+      o.m.forEach(function (q) {
+        var la = (q.b[0] + q.b[2]) / 2, lo = (q.b[1] + q.b[3]) / 2, x = (lo - P.lon) * s.kx, y = (la - P.lat) * 111320; if (Math.hypot(x - fx * 0.7, y - fy * 0.7) > 240 || !G.M[q.t]) return;
+        G.M[q.t].push(q.L.map(function (p) { var a = [(p[1] - P.lon) * s.kx, (p[0] - P.lat) * 111320]; a.push(al(a)); return a; }));
+      });
+      if (!s.M) return;
+      o.z.forEach(function (q) { var x = (q[1] - P.lon) * s.kx, y = (q[0] - P.lat) * 111320; if (Math.abs(x) > 420 || Math.abs(y) > 420) return; var z = arNear(s, x, y); if (z.d < 7 && z.s > 4 && z.s < s.len - 8) G.Z.push(z.s); });
+      o.a.forEach(function (q) {   // the arrows for your lanes, on the way into a junction
+        var x = (q[1] - P.lon) * s.kx, y = (q[0] - P.lat) * 111320; if (Math.abs(x) > 420 || Math.abs(y) > 420) return; var z = arNear(s, x, y); if (z.d > 7 || z.s < 8) return;
+        var t = arAt(s, Math.max(0, z.s - 8)).t; if (Math.abs(diff(Math.atan2(t[0], t[1]) * 180 / Math.PI, q[2])) > 40) return; G.S.push({ u:z.s, c:q[3], L:q[4] });
+      });
+      if (!ramp) o.s.forEach(function (q) { var x = (q[1] - P.lon) * s.kx, y = (q[0] - P.lat) * 111320; if (Math.abs(x) > 420 || Math.abs(y) > 420) return; var z = arNear(s, x, y); if (z.d > 9 || z.s < 6 || z.s > s.len - 5) return; var t = arAt(s, z.s).t, same = Math.abs(diff(Math.atan2(t[0], t[1]) * 180 / Math.PI, q[2])) < 90; G.U.push({ u:z.s, c:q[3], side:same ? q[4] : -q[4] }); });
+    });
+    var N = ar.bq == null ? 190 : ar.bq, byD = function (a, b) { return a.d - b.d; };
+    G.W.sort(byD); G.fw = G.W.length > N ? G.W[N].d : 262; G.W.length = Math.min(G.W.length, N); G.T.sort(byD); G.ft = G.T.length > N * 0.75 ? G.T[Math.round(N * 0.75)].d : 205; G.T.length = Math.min(G.T.length, Math.round(N * 0.75));   // only so many: they fade out at whatever distance that comes to
+    G.L.sort(byD); G.L.length = Math.min(G.L.length, 36);
+    G.W = G.W.map(function (o) {
+      var q = o.q; if (!q) { o.u = al([o.x, o.y]); return o; }
+      var a = q.a * Math.PI / 180, t = [Math.sin(a), Math.cos(a)], l2 = q.l / 2, w2 = q.w / 2, big = q.l * q.w > 420 || q.h > 9;
+      o.r = [[-l2, -w2], [l2, -w2], [l2, w2], [-l2, w2]].map(function (p) { return [o.x + t[0] * p[0] - t[1] * p[1], o.y + t[1] * p[0] + t[0] * p[1]]; });
+      if (big) { o.r.reverse(); o.h = q.h || 5; } else { o.t = t; o.l2 = l2; o.w2 = w2; o.wall = q.h ? Math.max(2.4, q.h - 1.9) : q.l * q.w > 260 ? 3.2 : 2.7; }
+      o.b = [Math.min(o.r[0][0], o.r[1][0], o.r[2][0], o.r[3][0]), Math.min(o.r[0][1], o.r[1][1], o.r[2][1], o.r[3][1]), Math.max(o.r[0][0], o.r[1][0], o.r[2][0], o.r[3][0]), Math.max(o.r[0][1], o.r[1][1], o.r[2][1], o.r[3][1])];
+      o.u = al([o.x, o.y]); return o;
+    });
+    G.T = G.T.filter(function (o) { var z = s.M ? arNear(s, o.x, o.y) : { d:99, s:0 }; o.u = z.s; o.h = o.q.h; o.r = Math.max(1, Math.min(5.5, o.q.r, o.q.h * 0.55)); return z.d > H_ + 0.4; });
+    G.L.forEach(function (o) { var z = s.M ? arNear(s, o.x, o.y) : null; o.u = z ? z.s : 0; if (z && z.d < 24 && z.d > 1) { var p = arAt(s, z.s).p; o.ax = (p[0] - o.x) / z.d; o.ay = (p[1] - o.y) / z.d; } else { o.ax = 0; o.ay = 0; } });
+  }
+  function wBush(s, G) {   // where the map has bush and nobody has mapped each tree: some to stand for it, always in the same spots
+    var WD = G.A.filter(function (a) { return a.w; }), P = s.P, D = 1.1e-4, E = 1.4e-4, o = [], gy = Math.floor(P.lat / D), gx = Math.floor(P.lon / E), i, j; if (!WD.length || !s.M) return o;
+    for (i = -18; i <= 18; i++) for (j = -18; j <= 18; j++) {
+      var a = gy + i, b = gx + j, h = ((a * 73856093 ^ b * 19349663) >>> 0) % 1000; if (h % 10 < 2) continue;
+      var x = ((b + 0.2 + (h % 37) / 62) * E - P.lon) * s.kx, y = ((a + 0.2 + (h % 41) / 68) * D - P.lat) * 111320, d = Math.hypot(x, y); if (d > 200) continue;
+      var z = arNear(s, x, y); if (z.d < (s.half || 4) + 5 || z.d > 40) continue;
+      if (G.N.some(function (n) { return n.b && x > n.b[0] - 4 && x < n.b[2] + 4 && y > n.b[1] - 4 && y < n.b[3] + 4 && n.c.some(function (p) { return Math.hypot(p[0] - x, p[1] - y) < n.h + 5; }); })) continue;
+      if (!WD.some(function (w) { var q = false; w.R.forEach(function (r) { for (var k = 0, m = r.length - 1; k < r.length; m = k++) if ((r[k][1] > y) !== (r[m][1] > y) && x < (r[m][0] - r[k][0]) * (y - r[k][1]) / (r[m][1] - r[k][1]) + r[k][0]) q = !q; }); return q; })) continue;
+      o.push({ k:'t', x:x, y:y, d:d, i:h, h:8 + h % 9, r:2.4 + (h % 7) * 0.32, u:z.s });
+    }
+    return o;
+  }
+  function arGround(s) {   // once a second: what lies round you, in metres from where you are. Each corner also knows how far along your road it is, for the hills
+    var P = s.P, N = 16384 * 4096, la = P.lat * Math.PI / 180, X = (P.lon + 180) / 360 * N, Y = (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * N, mu = 40075200 * Math.cos(la) / N;
+    var hd = ((roadHd() != null ? roadHd() : ar.base || 0)) * Math.PI / 180, fx = Math.sin(hd) * 150, fy = Math.cos(hd) * 150, FAR = 330, bx = [fx - FAR, fy - FAR, fx + FAR, fy + FAR], G = { A:[], N:[], B:[], R:[], H:[], X:[], TR:[] };
+    function al(p) { return s.M ? arNear(s, p[0], p[1]).s : 0; }
+    function put_(L, shut) {   // with their place along the road; long sides in pieces where the road goes up and down
+      var o = [], n = L.length, i, j; for (i = 0; i < n; i++) { var a = L[i]; o.push([a[0], a[1], al(a)]); if (!s.Z || !shut && i === n - 1) continue; var b = L[(i + 1) % n], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.min(12, Math.floor(d / 45)); for (j = 1; j <= m; j++) { var q = [a[0] + (b[0] - a[0]) * j / (m + 1), a[1] + (b[1] - a[1]) * j / (m + 1)]; o.push([q[0], q[1], al(q)]); } }
+      return o;
+    }
+    function rel(r) { var o = []; for (var i = 0; i < r.length; i += 2) o.push([(r[i] - X) * mu, (Y - r[i + 1]) * mu]); return o; }
+    var bu = [X + bx[0] / mu, Y - bx[3] / mu, X + bx[2] / mu, Y - bx[1] / mu], T = [], x, y, all = [];
+    for (x = Math.floor(bu[0] / 4096); x <= Math.floor(bu[2] / 4096); x++) for (y = Math.floor(bu[1] / 4096); y <= Math.floor(bu[3] / 4096); y++) { var t = gTile(x, y); if (t) T.push(t); }
+    function inn(b) { return b[2] > bu[0] && b[0] < bu[2] && b[3] > bu[1] && b[1] < bu[3]; }
+    wScene(s, G, fx, fy, al);   // 1.54: the real buildings, trees and the rest
+    T.forEach(function (t) {
+      t.A.forEach(function (a) { if (!inn(a.b)) return; var R_ = a.r.map(function (r) { return gCut(rel(r), bx); }).filter(function (r) { return r.length > 2; }); if (R_.length) G.A.push({ k:a.k, w:a.w, R:R_.map(function (r) { return put_(r, true); }) }); });
+      (t.TR || []).forEach(function (a) { if (!inn(a.b)) return; var q = rel(a.r), o = [], i, j; function end() { if (o.length > 1) G.TR.push(o); o = []; }   // in short pieces, only as far as it's drawn
+        for (i = 0; i < q.length; i++) { var n = i + 1 < q.length ? Math.max(1, Math.ceil(Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) / 18)) : 1; for (j = 0; j < n; j++) { var p = j ? [q[i][0] + (q[i + 1][0] - q[i][0]) * j / n, q[i][1] + (q[i + 1][1] - q[i][1]) * j / n] : q[i]; if (Math.hypot(p[0] - fx * 0.6, p[1] - fy * 0.6) < 165) o.push([p[0], p[1], al(p)]); else end(); } } end(); });
+      t.R.forEach(function (a) { if (inn(a.b)) G.R.push(put_(rel(a.r).filter(function (p) { return Math.hypot(p[0] - fx, p[1] - fy) < 520; }), false)); });
+      t.B.forEach(function (b) { if (!inn(b.b)) return; var cx = (b.x - X) * mu, cy = (Y - b.y) * mu, d = Math.hypot(cx, cy); if (G.has(cx, cy)) return; if (d < 270 && (cx * fx + cy * fy) / 150 > -40) all.push([d, b, cx, cy]); });
+    });
+    G.A.sort(function (a, b) { return GORD[a.k] - GORD[b.k]; });
+    all.sort(function (a, b) { return a[0] - b[0]; }); all.length = Math.min(all.length, ar.bq == null ? 170 : ar.bq);
+    G.B = all.reverse().map(function (q) { var r_ = rel(q[1].r), b_ = [1e9, 1e9, -1e9, -1e9]; r_.forEach(function (p) { b_[0] = Math.min(b_[0], p[0]); b_[1] = Math.min(b_[1], p[1]); b_[2] = Math.max(b_[2], p[0]); b_[3] = Math.max(b_[3], p[1]); }); return { r:r_, b:b_, h:q[1].h, u:al([q[2], q[3]]), d:q[0], x:q[2], y:q[3] }; });
+    // every street round about, as wide as it is
+    function road(L, h, main) {
+      var run = [], i; function end() { if (run.length > 1) { var q = put_(run, false), l = [], r = []; q.forEach(function (p, i) { var a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1; l.push([p[0] - dy / n * h, p[1] + dx / n * h, p[2]]); r.push([p[0] + dy / n * h, p[1] - dx / n * h, p[2]]); }); var b_ = [1e9, 1e9, -1e9, -1e9]; q.forEach(function (p) { b_[0] = Math.min(b_[0], p[0]); b_[1] = Math.min(b_[1], p[1]); b_[2] = Math.max(b_[2], p[0]); b_[3] = Math.max(b_[3], p[1]); }); G.N.push({ l:l, r:r, m:main, c:q, h:h, b:b_ }); } run = []; }
+      function near(p) { return p[0] > bx[0] - 60 && p[0] < bx[2] + 60 && p[1] > bx[1] - 60 && p[1] < bx[3] + 60; }
+      for (i = 0; i < L.length; i++) { if (near(L[i]) || i && near(L[i - 1]) || i + 1 < L.length && near(L[i + 1])) run.push(L[i]); else end(); } end();
+    }
+    var py = 520 / 111320, px = 520 / s.kx;
+    snapWays.forEach(function (w) { if (s.on && s.on[wayKey(w)] || P.lat < w.b[0] - py || P.lat > w.b[1] + py || P.lon < w.b[2] - px || P.lon > w.b[3] + px) return; var rk = roadRank[w.name] || 0; road(w.g.map(function (q) { return [(q.lon - P.lon) * s.kx, (q.lat - P.lat) * 111320]; }), w.lane ? 2 : w.fw ? 5.5 : w.minor ? w.tert ? 4.2 : 3.4 : Math.min(4.6, arHalf(rk, w.tert, false, false)), !w.minor); });
+    (rampCells || []).forEach(function (c) { (c && c.z || []).forEach(function (f) { if (!f || Math.abs(f[0] - P.lat) > py * 2 || Math.abs(f[1] - P.lon) > px * 2) return; var L = []; for (var i = 0; i < f.length; i += 2) L.push([(f[i + 1] - P.lon) * s.kx, (f[i] - P.lat) * 111320]); road(L, 2.7, true); }); });
+    var HM = gHouses(s, G, fx, fy); G.homes = HM.length + G.W.filter(function (o) { return o.t; }).length; if (!G.T.length) G.T = wBush(s, G);
+    G.B = G.B.concat(HM, G.W, G.T, G.L).sort(function (a, b) { return b.d - a.d; });
+    // on your own road: speed humps, and rails across it
+    if (s.M) [[P.lat, P.lon], [P.lat + fy * 2 / 111320, P.lon + fx * 2 / s.kx]].map(function (q) { return cellKey(q[0], q[1]); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).forEach(function (k) {
+      var c = localCells[k]; if (!c) return;
+      [['b', G.H, S.bumps], ['l', G.X, true]].forEach(function (e) { if (e[2]) (c[e[0]] || []).forEach(function (b) { var x = (b[1] - P.lon) * s.kx, y = (b[0] - P.lat) * 111320; if (Math.abs(x) > 420 || Math.abs(y) > 420) return; var z = arNear(s, x, y); if (z.d < 8 && z.s > 30 && z.s < s.len - 12) e[1].push(z.s); }); });
+    });
+    return G;
+  }
+  // By day the colours of the map; after dark, when the map goes dark, the colours of the night map
+  function wGlow() {   // a soft pool of light
+    if (wGlow.c) return wGlow.c; var v = document.createElement('canvas'), x, g; v.width = v.height = 64; x = v.getContext('2d'); g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,226,170,.95)'); g.addColorStop(0.35, 'rgba(255,206,130,.38)'); g.addColorStop(1, 'rgba(255,196,110,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (wGlow.c = v);
+  }
+  var GDAY = { tree:[['#5f8f45', '#7dab5c'], ['#6b9450', '#8cb268'], ['#557f47', '#729c5e']], trunk:'#7a6a55', shade:'rgba(40,60,30,.16)', pole:'#8d949d', lamp:'#c9ced5', tram:'rgba(74,80,90,.9)', med:'#c3cfa4', medE:'rgba(255,255,255,.75)', track:'rgba(24,27,32,.85)', foot:'#e2ded4', sky:['#3f7ec1', '#8fbfe6', '#dcecf7'], fog:'222,234,243', base:'#efece3', luse:'#f3e8b0', indus:'#dddce8', retail:'#f3dcc0', grass:'#dcebc9', res:'#b9dc94', park:'#a9d27f', luse2:'#94c46c', water:'#8cc6ee', net:'#d3d6db', netM:'#c0c5cc', netE:'#989ea7', rail:'#4b4f57', road:'86,93,104', arm:'150,156,165', ink:'255,255,255', wall:['#b9b1a2', '#cbc4b6', '#d9d3c7'], home:['#ece5d8', '#cdc4b4'], tile:[['#c8937a', '#b17f67', '#a06f59'], ['#a4abb4', '#8d949e', '#7d848e'], ['#b3a08c', '#9c8a77', '#8b7a68']], roof:'#eae5da', roofE:'rgba(120,112,98,.55)', verge:'#d9e4c4', ba:1, line:0.95 };
+  var GNIGHT = { tree:[['#10301f', '#17402a'], ['#133423', '#1c4730'], ['#0f2b20', '#153a2a']], trunk:'#1f2a30', shade:'rgba(0,0,0,.2)', pole:'#5a6a80', lamp:'#ffe9bd', tram:'rgba(34,48,70,.95)', med:'#1a3a2c', medE:'rgba(170,190,215,.4)', track:'rgba(150,170,200,.55)', foot:'#1a2738', sky:['#04070d', '#0b1830', '#1d3556'], fog:'22,42,70', base:'#0c1522', luse:'#1b2238', indus:'#171d2f', retail:'#1d2436', grass:'#0f2320', res:'#143629', park:'#14402c', luse2:'#1b4a33', water:'#0d3d63', net:'#26354a', netM:'#2f4059', netE:'#4a5f7d', rail:'#7d8ba1', road:'44,60,84', arm:'52,70,94', ink:'214,226,240', wall:['#152236', '#1b2b44', '#223452'], home:['#26364f', '#1b2840'], tile:[['#3a4666', '#2f3a56', '#28324b'], ['#33456a', '#2a3a59', '#24324e'], ['#3d4560', '#323a52', '#2b3247']], roof:'#2a3f61', roofE:'rgba(126,162,212,.5)', verge:'#12291f', ba:1, line:0.8 };
+  var gMe = { k:'', im:null };
+  function arMe() {   // your arrow or vehicle from Settings, as a picture to lay on the road. null: the plain arrow, which is drawn solid
+    var k = S.me || 'arrow'; if (k === 'arrow' || !ME[k]) return null; if (gMe.k === k) return gMe.im;
+    gMe = { k:k, im:null }; var me_ = gMe, im = new Image();
+    im.onload = function () { try { var cv = document.createElement('canvas'); cv.width = cv.height = 276; cv.getContext('2d').drawImage(im, 0, 0, 276, 276); me_.im = cv; } catch (e) {} };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 46 46" width="276" height="276">' + ME[k][1] + '</svg>');
+    return null;
   }
   function arDraw(now, dt) {
     var cv = $('arCv'), W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -6675,7 +6959,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
       if ((vw > vh) !== (W > H) && !v.videoWidth) { var sw = vw; vw = vh; vh = sw; }
       f = Math.max(W / vw, H / vh) * (Math.max(vw, vh) / 2) / Math.tan(33 * R) * ar.z;   // about 66 degrees across the long side of the picture
       cy = H / 2 + ar.hy; hgt = 1.25; az += ar.x * R; if (ar.pitch != null) { pt = ar.pitch; ro = ar.roll; }
-    } else { f = Math.min(W, H * 1.35); bk = W > H ? 40 : 25; cy = H * (W > H ? 0.25 : 0.27); hgt = 17; ax -= Math.sin(az) * bk; ay -= Math.cos(az) * bk; }   // on black: from a little above and behind the car
+    } else { var vt = 13 + Math.min(7, Math.max(0, (fix && !gpsLost ? fix.v : 0) - 11) * 0.45); ar.vh = ar.vh == null ? vt : ar.vh + (vt - ar.vh) * (1 - Math.exp(-dt / 2.5)); hgt = ar.vh * (W > H ? 0.9 : 1); f = Math.min(W, H * 1.35); bk = hgt * (W > H ? 2.9 : 1.62); cy = H * (W > H ? 0.3 : 0.29); ax -= Math.sin(az) * bk; ay -= Math.cos(az) * bk; }   // no camera: from a little above and behind the car
     var sa = Math.sin(az), ca = Math.cos(az), sp = Math.sin(pt), cp = Math.cos(pt), sr = Math.sin(ro), cr = Math.cos(ro);
     var F = [sa * cp, ca * cp, sp], U0 = [-sa * sp, -ca * sp, cp], R0 = [ca, -sa, 0], X = [0, 1, 2].map(function (i) { return R0[i] * cr + U0[i] * sr; }), Y = [0, 1, 2].map(function (i) { return U0[i] * cr - R0[i] * sr; });
     function cam(p, h) { var e = p[0] - ax, n = p[1] - ay, u = (p[2] || 0) + (h || 0) - hgt; return [e * X[0] + n * X[1] + u * X[2], e * Y[0] + n * Y[1] + u * Y[2], e * F[0] + n * F[1] + u * F[2]]; }
@@ -6702,21 +6986,172 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
       if (prof.length < 2) return 'rgba(' + rgb + ',' + al * 0.5 + ')';
       var y0 = prof[0][0], y1 = Math.max(H, prof[prof.length - 1][0], y0 + 60), g = c.createLinearGradient(0, y0, 0, y1); prof.forEach(function (q) { g.addColorStop(Math.max(0, Math.min(1, (q[0] - y0) / (y1 - y0))), 'rgba(' + rgb + ',' + (q[1] > 1 ? al * (low || 1) : al * q[1]).toFixed(3) + ')'); }); return g;
     }
+    var F0 = Math.sin(az), F1 = Math.cos(az);
+    // 1.53: what's drawn behind your road with the camera off
+    function onG(p) { return cam([p[0], p[1], zr(p[2])]); }
+    function hills(L, shut) {   // an outline or a line without the parts a crest hides
+      var any = false, i; if (s.Z) for (i = 0; i < L.length; i++) if (hiddenAt(L[i][2])) { any = true; break; }
+      if (!any) return [L]; var out = [], run = [], n = L.length;
+      for (i = 0; i < n; i++) if (hiddenAt(L[i][2])) { if (!shut) { if (run.length > 1) out.push(run); run = []; } } else run.push(L[i]);
+      if (run.length > (shut ? 2 : 1)) out.push(run); return out;
+    }
+    function ring(P3) { var out = [], i, a, b; for (i = 0; i < P3.length; i++) { a = P3[i]; b = P3[(i + 1) % P3.length]; if (a[2] >= NZ) out.push(a); if ((a[2] >= NZ) !== (b[2] >= NZ)) out.push(cut(a, b)); } if (out.length < 3) return; out.forEach(function (q, i) { q = scr(q); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); }
+    function scene() {
+      var G = s.G, y0 = hz, i, g; prof.forEach(function (q) { if (q[1] <= 1) y0 = Math.min(y0, q[0]); });
+      g = c.createLinearGradient(0, 0, 0, Math.max(40, y0)); g.addColorStop(0, C3.sky[0]); g.addColorStop(0.62, C3.sky[1]); g.addColorStop(1, C3.sky[2]); c.fillStyle = g; c.fillRect(0, 0, W, y0 + 2);
+      c.fillStyle = C3.base; c.fillRect(0, y0, W, H - y0);
+      if (!G) return;
+      G.A.forEach(function (a) { c.beginPath(); a.R.forEach(function (r) { hills(r, true).forEach(function (q) { ring(q.map(onG)); }); }); c.fillStyle = C3[a.k]; c.fill('evenodd'); });
+      if (G.M) [[3, C3.verge], [2, C3.foot]].forEach(function (e) { if (!G.M[e[0]].length) return; c.beginPath(); G.M[e[0]].forEach(function (r) { hills(r, true).forEach(function (q) { ring(q.map(onG)); }); }); c.fillStyle = e[1]; c.fill(); });   // 1.54: the city's own
+      // the nature strip either side of an ordinary street
+      if (s.M && !(G.M && G.M[2].length > 4) && !s.fw && !ramp && s.half < 4.6 && G.homes > 6) { var q2 = s.C.filter(function (q, i) { return q.s > me.s - 30 && !hid[i] && q.s < me.s + 260; }), v0 = [], v1 = []; q2.forEach(function (q) { var z = zr(q.s), h = q.h + 3.4; v0.push(cam([q.p[0] - q.t[1] * h, q.p[1] + q.t[0] * h, z])); v1.push(cam([q.p[0] + q.t[1] * h, q.p[1] - q.t[0] * h, z])); }); c.globalAlpha *= ar.fade; if (v0.length > 1 && shape(v0.concat(v1.reverse()))) { c.fillStyle = C3.verge; c.fill(); } c.globalAlpha = gpsLost ? 0.35 : 1; }
+      // streets: all their edges first, then all of them filled in, so they run into each other as they do on the map
+      var E = G.N.map(function (n) { if (!s.Z) return [n.l.map(onG), n.r.map(onG), n.m]; var a = [], b = [], o = []; n.l.forEach(function (p, i) { if (hiddenAt(p[2])) { if (a.length > 1) o.push([a, b, n.m]); a = []; b = []; } else { a.push(onG(p)); b.push(onG(n.r[i])); } }); if (a.length > 1) o.push([a, b, n.m]); return o; }), F = []; E.forEach(function (e) { if (e.length && Array.isArray(e[0][0]) && Array.isArray(e[0][0][0])) e.forEach(function (q) { F.push(q); }); else if (e.length) F.push(e); });
+      c.beginPath(); F.forEach(function (e) { trace(e[0]); trace(e[1]); }); c.strokeStyle = C3.netE; c.lineWidth = 2.2; c.stroke();
+      [false, true].forEach(function (m) { c.beginPath(); F.forEach(function (e) { if (!e[2] === m) return; ring(e[0].concat(e[1].slice().reverse())); }); c.fillStyle = m ? C3.netM : C3.net; c.fill(); });
+      if (G.R.length) { var RL = []; G.R.forEach(function (l) { hills(l, false).forEach(function (q) { RL.push(q.map(onG)); }); }); c.beginPath(); RL.forEach(trace); c.strokeStyle = C3.rail; c.lineWidth = 2.6; c.stroke(); c.setLineDash([5, 6]); c.strokeStyle = C3.base; c.lineWidth = 1.1; c.stroke(); c.setLineDash([]); }
+      // it all fades into the haze a few hundred metres off
+      var fg = []; [330, 250, 180, 125, 80].forEach(function (D, i) { var u = Math.min(s.len || 0, me.s + D - bk); if (i && hiddenAt(u)) return; var y = hz + f * (hgt - zr(u)) / D; if (!fg.length || y > fg[fg.length - 1][0] + 0.5) fg.push([y, [1, 0.8, 0.42, 0.14, 0][i]]); });
+      if (fg.length > 1) { var ya = Math.min(y0, fg[0][0]), yb = fg[fg.length - 1][0]; g = c.createLinearGradient(0, ya, 0, yb); fg.forEach(function (q) { g.addColorStop(Math.max(0, Math.min(1, (q[0] - ya) / (yb - ya || 1))), 'rgba(' + C3.fog + ',' + q[1] + ')'); }); c.fillStyle = g; c.fillRect(0, ya, W, yb - ya); }
+      // buildings, furthest first. They're never drawn over your own road
+      A0 = c.globalAlpha; var LX = 0.5, LY = 0.86; c.lineWidth = 1;
+      // off the road, in a car park say, one can stand between you and the view: see-through then
+      function inWay(q) { for (var k = 0; k < 5; k++) { var x = me.x + F0 * (8 - k * (bk + 4) / 4), y = me.y + F1 * (8 - k * (bk + 4) / 4); if (x > q[0] - 1 && x < q[2] + 1 && y > q[1] - 1 && y < q[3] + 1) return true; } return false; }
+      function house(b) {   // four walls and a hipped roof
+        var ex = b.x - ax, ey = b.y - ay, D = ex * F0 + ey * F1; if (D < 7 || Math.abs(ex * F1 - ey * F0) > D * 1.3 + 15 || hiddenAt(b.u)) return;
+        var z = zr(b.u), t = b.t, w = b.l2 || 5.2, d_ = b.w2 || 5.8, o = b.l2 ? Math.max(0.25, b.l2 - b.w2 * 0.95) : b.i & 1 ? 2.1 : 0, o2 = o ? 0 : 1.7, wh = b.wall || 2.8, rt = wh + (b.w2 ? Math.min(2.3, b.w2 * 0.5) : 2.1), P4 = [[-w, -d_], [w, -d_], [w, d_], [-w, d_]].map(function (q) { return [b.x + t[0] * q[0] - t[1] * q[1], b.y + t[1] * q[0] + t[0] * q[1]]; }), lo = [], hi = [], i;
+        for (i = 0; i < 4; i++) { var q = cam([P4[i][0], P4[i][1], z]); if (q[2] < 3) return; lo.push(scr(q)); hi.push(scr(cam([P4[i][0], P4[i][1], z], wh))); }
+        var r1 = scr(cam([b.x - t[0] * o + t[1] * o2, b.y - t[1] * o - t[0] * o2, z], rt)), r2 = scr(cam([b.x + t[0] * o - t[1] * o2, b.y + t[1] * o + t[0] * o2, z], rt));
+        c.globalAlpha = A0 * C3.ba * Math.max(0, Math.min(1, ((b.l2 ? Math.min(250, G.fw - 14) : 218) - Math.hypot(b.x - me.x, b.y - me.y)) / (b.l2 ? 45 : 70))) * Math.min(1, (D - 7) / 8) * (b.b && inWay(b.b) ? 0.12 : 1);
+        for (i = 0; i < 4; i++) { var j = (i + 1) % 4, mx_ = (P4[i][0] + P4[j][0]) / 2, my_ = (P4[i][1] + P4[j][1]) / 2; if ((mx_ - ax) * (mx_ - b.x) + (my_ - ay) * (my_ - b.y) >= 0) continue; c.beginPath(); c.moveTo(lo[i][0], lo[i][1]); c.lineTo(lo[j][0], lo[j][1]); c.lineTo(hi[j][0], hi[j][1]); c.lineTo(hi[i][0], hi[i][1]); c.closePath(); c.fillStyle = C3.home[(mx_ - b.x) * LX + (my_ - b.y) * LY > 0 ? 0 : 1]; c.fill(); }
+        var T3 = C3.tile[b.i % 3], Q = o ? [[0, 1, r2, r1], [1, 2, r2], [2, 3, r1, r2], [3, 0, r1]] : [[0, 1, r1], [1, 2, r2, r1], [2, 3, r2], [3, 0, r1, r2]];
+        Q.map(function (q, i) { var P = q.map(function (v) { return typeof v === 'number' ? hi[v] : v; }), A = 0, k; for (k = 0; k < P.length; k++) { var u = P[k], v = P[(k + 1) % P.length]; A += u[0] * v[1] - v[0] * u[1]; } var mx_ = (P4[i][0] + P4[(i + 1) % 4][0]) / 2 - b.x, my_ = (P4[i][1] + P4[(i + 1) % 4][1]) / 2 - b.y; return { P:P, A:A, n:mx_ * LX + my_ * LY }; }).forEach(function (q) { if (q.A >= 0) return; c.beginPath(); q.P.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath(); c.fillStyle = T3[q.n > 3 ? 0 : q.n > -3 ? 1 : 2]; c.fill(); });
+      }
+      function floors(w, b) {
+        var m = Math.min(16, Math.max(2, Math.round(b.h / 6.6))), i, j; c.beginPath();
+        w.forEach(function (q, n) {
+          var a = q[0], d = q[1], e = q[2], g = q[3], px = Math.hypot(d[0] - a[0], d[1] - a[1]); if (px < 5) return;
+          if (C3 !== GNIGHT) { for (i = 1; i < m; i++) { var v = i / m; c.moveTo(a[0] + (g[0] - a[0]) * v, a[1] + (g[1] - a[1]) * v); c.lineTo(d[0] + (e[0] - d[0]) * v, d[1] + (e[1] - d[1]) * v); } return; }
+          var cols = Math.max(2, Math.min(14, Math.round(q[4] / 4))), m2 = Math.max(3, Math.min(26, Math.round(b.h / 3.5))); if (px / cols < 2.2) cols = Math.max(2, Math.round(px / 2.2)); for (i = 0; i < m2; i++) for (j = 0; j < cols; j++) {
+            if (((i * 31 + j * 17 + n * 13 + Math.round(b.h) * 7 + (b.r.length * 5)) * 2654435761 >>> 0) % 100 > 30) continue; var u = (j + 0.25) / cols, u2 = (j + 0.75) / cols, v0 = (i + 0.3) / m2, v1 = (i + 0.72) / m2, P = function (x, y) { var lx = a[0] + (d[0] - a[0]) * x, ly = a[1] + (d[1] - a[1]) * x, tx = g[0] + (e[0] - g[0]) * x, ty = g[1] + (e[1] - g[1]) * x; return [lx + (tx - lx) * y, ly + (ty - ly) * y]; }, p1 = P(u, v0), p2 = P(u2, v0), p3 = P(u2, v1), p4 = P(u, v1);
+            c.moveTo(p1[0], p1[1]); c.lineTo(p2[0], p2[1]); c.lineTo(p3[0], p3[1]); c.lineTo(p4[0], p4[1]); c.closePath();
+          }
+        });
+        if (C3 === GNIGHT) { c.fillStyle = 'rgba(255,221,150,.62)'; c.fill(); } else { c.strokeStyle = 'rgba(70,62,50,.17)'; c.lineWidth = 1; c.stroke(); }
+      }
+      G.B.forEach(function (b) {
+        if (b.k === 't') { tree(b); return; } if (b.k === 'l') { lampPole(b); return; }
+        if (b.t) { house(b); return; }
+        if (hiddenAt(b.u) && b.h < 12) return; var z = zr(b.u), ex = b.x - ax, ey = b.y - ay, D = ex * F0 + ey * F1; if (D < 6 || Math.abs(ex * F1 - ey * F0) > D * 1.3 + 25) return;
+        var n = b.r.length, lo = [], hi = [], i; for (i = 0; i < n; i++) { var p = b.r[i], q = cam([p[0], p[1], z]); if (q[2] < 3) return; lo.push(scr(q)); hi.push(scr(cam([p[0], p[1], z], b.h))); }
+        c.globalAlpha = A0 * C3.ba * Math.max(0, Math.min(1, ((b.q || b.k === undefined && G.fw < 262 && b.h < 14 ? Math.min(265, G.fw - 14) : 265) - Math.hypot(b.x - me.x, b.y - me.y)) / (G.fw < 262 ? 45 : 90))) * Math.min(1, (D - 6) / 8) * (inWay(b.b) ? 0.12 : 1);
+        var W3 = [[], [], []]; for (i = 0; i < n; i++) { var j = (i + 1) % n, wx = b.r[j][0] - b.r[i][0], wy = b.r[j][1] - b.r[i][1], l = Math.hypot(wx, wy) || 1, nx = -wy / l, ny = wx / l; if ((b.r[i][0] - ax) * nx + (b.r[i][1] - ay) * ny >= 0) continue; var sh = nx * LX + ny * LY; W3[sh > 0.35 ? 2 : sh > -0.35 ? 1 : 0].push([lo[i], lo[j], hi[j], hi[i], l]); }   // only the walls that face you
+        W3.forEach(function (w, k) { if (!w.length) return; c.beginPath(); w.forEach(function (q) { c.moveTo(q[0][0], q[0][1]); c.lineTo(q[1][0], q[1][1]); c.lineTo(q[2][0], q[2][1]); c.lineTo(q[3][0], q[3][1]); c.closePath(); }); c.fillStyle = C3.wall[k]; c.fill(); if (b.h > 11 && D < 230) floors(w, b); });
+        c.beginPath(); hi.forEach(function (q, i) { if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); if (z + b.h < hgt) { c.fillStyle = C3.roof; c.fill(); } if (b.d < 150) { c.strokeStyle = C3.roofE; c.stroke(); }
+      });
+      c.globalAlpha = A0;
+    }
+    // 1.54: what stands beside the road
+    var A0 = 1;
+    function tree(b) {
+      var ex = b.x - ax, ey = b.y - ay, D = ex * F0 + ey * F1, sx_ = Math.abs(ex * F1 - ey * F0); if (D < 9 || sx_ > D * 1.2 + 10 || hiddenAt(b.u) && b.h < 9) return;
+      var z = zr(b.u), p0 = cam([b.x, b.y, z]), p1 = cam([b.x, b.y, z], b.h * 0.64); if (p0[2] < 4 || p1[2] < 4) return; p0 = scr(p0); p1 = scr(p1);
+      var k = f / D, sp = Math.min(0.95, hgt / Math.hypot(hgt, D)), rx = b.r * k, ry = Math.max(1, Math.hypot(b.r * sp, b.h * 0.36 * Math.sqrt(1 - sp * sp)) * k), T3 = C3.tree[b.i % 3], A = A0 * Math.max(0, Math.min(1, ((s.G.ft || 205) - 14 - Math.hypot(b.x - me.x, b.y - me.y)) / 45)) * Math.min(1, (D - 9) / 9);
+      if (D < bk - 2 && sx_ < b.r + 7) A *= 0.3; if (A < 0.03) return; c.globalAlpha = A;
+      if (D < 95) { c.fillStyle = C3.shade; c.beginPath(); c.ellipse(p0[0] + rx * 0.25, p0[1], rx * 0.95, Math.max(1, rx * sp * 0.6), 0, 0, 7); c.fill(); }
+      c.strokeStyle = C3.trunk; c.lineWidth = Math.max(1, 0.34 * k); c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke();
+      c.fillStyle = T3[0]; c.beginPath(); c.ellipse(p1[0], p1[1], rx, ry, 0, 0, 7); c.fill();
+      if (D < 150) { c.fillStyle = T3[1]; c.beginPath(); c.ellipse(p1[0] - rx * 0.2, p1[1] - ry * 0.26, rx * 0.68, ry * 0.64, 0, 0, 7); c.fill(); }
+    }
+    function lampPole(b) {
+      var ex = b.x - ax, ey = b.y - ay, D = ex * F0 + ey * F1; if (D < 9 || Math.abs(ex * F1 - ey * F0) > D * 1.2 + 8 || hiddenAt(b.u)) return; var z = zr(b.u), g0 = cam([b.x, b.y, z]), t0 = cam([b.x, b.y, z], 7.6), h0 = cam([b.x + b.ax * 1.7, b.y + b.ay * 1.7, z], 7.9); if (g0[2] < 4 || t0[2] < 4 || h0[2] < 4) return;
+      g0 = scr(g0); t0 = scr(t0); h0 = scr(h0); var k = f / D; c.globalAlpha = A0 * Math.max(0, Math.min(1, (188 - Math.hypot(b.x - me.x, b.y - me.y)) / 60)) * Math.min(1, (D - 9) / 8) * (D < bk - 2 ? 0.4 : 1);
+      c.strokeStyle = C3.pole; c.lineWidth = Math.max(1, 0.17 * k); c.beginPath(); c.moveTo(g0[0], g0[1]); c.lineTo(t0[0], t0[1]); c.lineTo(h0[0], h0[1]); c.stroke();
+      if (C3 === GNIGHT) { var w = 2.6 * k; c.drawImage(wGlow(), h0[0] - w, h0[1] - w, w * 2, w * 2); }
+      c.fillStyle = C3.lamp; c.beginPath(); c.arc(h0[0], h0[1], Math.max(1, 0.26 * k), 0, 7); c.fill();
+    }
+    function overRoad() {   // on your own road: pools of light, medians and tram track, crossings, the arrows in your lanes
+      var G = s.G; if (!G || !G.M) return; var A1 = c.globalAlpha, q3 = function (z, o, h) { return cam([z.p[0] + z.t[1] * o, z.p[1] - z.t[0] * o, h]); };
+      function polys(L, col, edge) { if (!L.length) return; c.beginPath(); L.forEach(function (r) { hills(r, true).forEach(function (q) { ring(q.map(onG)); }); }); c.fillStyle = col; c.fill(); if (edge) { c.strokeStyle = edge; c.lineWidth = 1; c.stroke(); } }
+      polys(G.M[1], C3.tram); polys(G.M[0], C3.med, C3.medE);
+      if (G.TR && G.TR.length) [[70, 200, 0.4], [-60, 70, 1]].forEach(function (e) {   // both rails, fainter further off
+        c.beginPath(); G.TR.forEach(function (l) { [-0.72, 0.72].forEach(function (o) {
+          var m = []; function end() { if (m.length > 1) trace(m); m = []; }
+          l.forEach(function (p, i) { var ey = (p[0] - me.x) * F0 + (p[1] - me.y) * F1; if (ey < e[0] - 19 || ey > e[1] || hiddenAt(p[2])) { end(); return; } var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1; m.push(onG([p[0] + dy / n * o, p[1] - dx / n * o, p[2]])); }); end();
+        }); });
+        c.globalAlpha = A1 * e[2]; c.strokeStyle = C3.track; c.lineWidth = 1.3; c.stroke(); });
+      c.globalAlpha = A1;
+      if (C3 === GNIGHT && G.L.length) { c.globalCompositeOperation = 'lighter'; G.L.forEach(function (b) { var x = b.x + b.ax * 2.4, y = b.y + b.ay * 2.4, p = cam([x, y, zr(b.u)]), d = Math.hypot(x - me.x, y - me.y); if (p[2] < 6 || hiddenAt(b.u) || d > 170) return; var k = f / p[2], sp = Math.min(0.95, hgt / Math.hypot(hgt, p[2])), w = 8.5 * k; p = scr(p); if (p[0] < -w || p[0] > W + w) return; c.globalAlpha = 0.3 * Math.min(1, (170 - d) / 60) * Math.min(1, (p[2] || 99) / 12); c.drawImage(wGlow(), p[0] - w, p[1] - w * sp, w * 2, w * 2 * sp); }); c.globalCompositeOperation = 'source-over'; }
+      if (!s.M) { c.globalAlpha = A1; return; }
+      function quad(u0, u1, o0, o1) { var a = arAt(s, u0), b = arAt(s, u1), za = zr(u0), zb = zr(u1); return shape([q3(a, o0, za), q3(b, o0, zb), q3(b, o1, zb), q3(a, o1, za)]); }
+      G.Z.forEach(function (u) { var d = u - me.s, h = s.hw(u) - 0.4, i, n; if (d < -14 || d > 170 || hiddenAt(u)) return; c.globalAlpha = ar.fade * Math.min(1, (170 - d) / 50) * 0.9; c.fillStyle = '#f4f5f7'; n = Math.max(3, Math.round(h * 2 / 1.05)); for (i = 0; i < n; i++) if (quad(u - 1.7, u + 1.7, -h + 2 * h * (i + 0.2) / n, -h + 2 * h * (i + 0.75) / n)) c.fill(); });
+      G.S.forEach(function (e) {   // your lanes only, left to right. 1 left, 2 straight on, 4 right
+        var n = e.c.length, h = s.hw(Math.max(0, e.u - 12)), ci = s.C[e.u < 130 ? Math.max(0, Math.round((e.u - 12) / 5)) : Math.min(s.C.length - 1, 26 + Math.round((e.u - 142) / 12))], ow = ci && ci.l && ci.l.ow || s.fw, wd = (ow ? 2 * h : h) / n; if (wd < 2.1) return; c.fillStyle = 'rgba(255,255,255,.88)';
+        [10, 36, 62].forEach(function (back) {
+          var u = e.u - back, d = u - me.s, i; if (back + 6 > e.L || d < -14 || d > 120 || u < 1 || hiddenAt(u)) return; c.globalAlpha = ar.fade * Math.min(1, (120 - d) / 40);
+          for (i = 0; i < n; i++) {
+            var m = +e.c.charAt(i), o = -h + wd * (i + 0.5), pt_ = function (L) { return shape(L.map(function (p) { var z = arAt(s, u + p[1]); return q3(z, o + p[0], zr(u + p[1])); })); }; if (!m) continue;
+            var y_ = m & 2 ? -0.7 : 0.75; if (pt_([[-0.1, -2.6], [0.1, -2.6], [0.1, m & 2 ? 1.6 : y_ + 0.12], [-0.1, m & 2 ? 1.6 : y_ + 0.12]])) c.fill(); if (m & 2 && pt_([[-0.42, 1.4], [0, 3], [0.42, 1.4]])) c.fill();
+            [1, 4].forEach(function (v) { if (!(m & v)) return; var g = v === 1 ? -1 : 1; if (pt_([[0, y_ - 0.2], [0, y_ + 0.2], [g * 0.55, y_ + 0.2], [g * 0.55, y_ - 0.2]])) c.fill(); if (pt_([[g * 0.5, y_ - 0.85], [g * 1.15, y_], [g * 0.5, y_ + 0.85]])) c.fill(); });
+          }
+        });
+      });
+      c.globalAlpha = A1;
+    }
+    function bigSigns() {   // the green ones on posts, or right across the road, at their real places. What's on them is what's next, not the real wording
+      var G = s.G; if (!G || !G.U || !s.M) return; var np_ = nm && $('nextRoad').classList.contains('visible') ? $('nextRoadName').textContent : '';
+      G.U.slice().sort(function (a, b) { return b.u - a.u; }).forEach(function (e) {
+        var d = e.u - me.s; if (d < 3 || d > 300 || hiddenAt(e.u)) return; var q = arAt(s, e.u), z = zr(e.u), hw = s.hw(e.u) + 2.2, B = function (o, h) { return cam([q.p[0] + q.t[1] * o, q.p[1] - q.t[0] * o, z], h); };
+        c.globalAlpha = ar.fade * Math.min(1, (300 - d) / 70) * Math.min(1, (d - 3) / 8); var k = f / Math.max(4, B(0, 0)[2]), lw = Math.max(1, 0.32 * k); c.strokeStyle = C3.pole; c.lineWidth = lw; c.beginPath();
+        var sd = e.side > 0 ? 1 : -1, o0 = e.c ? sd * hw : -hw, o1 = e.c ? sd * Math.max(0.4, hw - 8.5) : hw; trace([B(o0, 0), B(o0, 7.6), B(o1, 7.6)]); if (!e.c) trace([B(o1, 7.6), B(o1, 0)]); c.stroke();
+        var a = Math.min(o0, o1), b = Math.max(o0, o1), m = (a + b) / 2, pw = Math.min((b - a) * 0.42, 5.2); if (e.c) m = o0 - sd * (Math.abs(o0 - o1) * 0.58); var c0 = B(m - pw, 8.6), c1 = B(m + pw, 5.6);
+        if (shape([B(m - pw, 8.6), B(m + pw, 8.6), B(m + pw, 5.6), B(m - pw, 5.6)])) { c.fillStyle = '#0b6b38'; c.fill(); c.strokeStyle = '#e8f5ec'; c.lineWidth = Math.max(1, 0.12 * k); c.stroke(); }
+        if (np_ && nm.d != null && c0[2] > 4 && c1[2] > 4) { c0 = scr(c0); c1 = scr(c1); var w = c1[0] - c0[0], h = c1[1] - c0[1]; if (w > 24) taken.push([c0[0], c0[1], w, h]); var sz = Math.min(h * 0.42, 26); if (sz > 7.5) { c.font = '800 ' + sz + 'px -apple-system, Helvetica, Arial, sans-serif'; var tw = c.measureText(np_).width; if (tw > w * 0.9) { sz *= w * 0.9 / tw; c.font = '800 ' + sz + 'px -apple-system, Helvetica, Arial, sans-serif'; } if (sz > 7) { c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(np_, (c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2); } } }
+      });
+      c.globalAlpha = gpsLost ? 0 : 1;
+    }
+    function acrossRoad() {   // speed humps and railway crossings, painted across your road
+      var G = s.G; if (!G) return;
+      function strip(u0, u1, o0, o1) { var a = arAt(s, u0), b = arAt(s, u1), za = zr(u0), zb = zr(u1), q = function (z, o, h) { return cam([z.p[0] + z.t[1] * o, z.p[1] - z.t[0] * o, h]); }; return shape([q(a, o0, za), q(b, o0, zb), q(b, o1, zb), q(a, o1, za)]); }
+      G.H.forEach(function (u) { var d = u - me.s, h = s.hw(u) - 0.3, i; if (d < -12 || d > 200 || hiddenAt(u)) return; c.globalAlpha = ar.fade * Math.min(1, (200 - d) / 60);
+        if (strip(u - 1.9, u + 1.9, -h, h)) { c.fillStyle = 'rgba(255,196,0,.9)'; c.fill(); }
+        var n = Math.max(3, Math.round(h * 2 / 1.5)); for (i = 0; i < n; i++) if (strip(u - 1.5, u + 1.5, -h + 2 * h * (i + 0.24) / n, -h + 2 * h * (i + 0.76) / n)) { c.fillStyle = '#26282c'; c.fill(); } });
+      G.X.forEach(function (u) { var d = u - me.s, h = s.hw(u) + 2.5; if (d < -12 || d > 220 || hiddenAt(u)) return; c.globalAlpha = ar.fade * Math.min(1, (220 - d) / 60);
+        if (strip(u - 2.2, u + 2.2, -h, h)) { c.fillStyle = 'rgba(40,42,48,.85)'; c.fill(); } [-0.95, 0.75].forEach(function (k) { if (strip(u + k, u + k + 0.28, -h, h)) { c.fillStyle = '#e9edf2'; c.fill(); } }); });
+      c.globalAlpha = ar.fade;
+    }
+    function meDraw() {   // you
+      var hx = F0, hy = F1, im = arMe(), up = 0.25; function at(x, y, h) { return cam([me.x + hx * y + hy * x, me.y + hy * y - hx * x], h); }
+      function poly(L, h, col) { if (shape(L.map(function (q) { return at(q[0], q[1], h); }))) { c.fillStyle = col; c.fill(); return true; } return false; }
+      if (im) {   // your vehicle, laid flat on the road a strip at a time
+        poly([[-1.9, -2.7], [2.1, -2.9], [2.3, 2.4], [-1.7, 2.6]], 0, 'rgba(0,0,0,.22)'); var N = 16, L_ = 6.6, w = 3.3, i;
+        for (i = 0; i < N; i++) { var a = L_ / 2 - L_ * i / N, b = L_ / 2 - L_ * (i + 1) / N, l0 = at(-w, a, up), r0 = at(w, a, up), l1 = at(-w, b, up), r1 = at(w, b, up); if (l0[2] < NZ || l1[2] < NZ) return; l0 = scr(l0); r0 = scr(r0); l1 = scr(l1); r1 = scr(r1);
+          c.save(); c.transform((r0[0] + r1[0] - l0[0] - l1[0]) / 552, (r0[1] + r1[1] - l0[1] - l1[1]) / 552, (l1[0] - l0[0]) / (276 / N), (l1[1] - l0[1]) / (276 / N), l0[0], l0[1]); c.drawImage(im, 0, i * 276 / N, 276, 276 / N, 0, 0, 276, 276 / N * 1.22); c.restore(); }
+        return;
+      }
+      var T = [0, 3.4], Lf = [-2.1, -2.4], Rt = [2.1, -2.4], N_ = [0, -1.25], K = [[T, Lf, N_], [T, N_, Rt]];
+      poly([[0.35, 3.1], [2.6, -2.8], [0.3, -1.6], [-1.8, -2.8]], 0, 'rgba(0,0,0,.3)');
+      if (shape([at(Lf[0], Lf[1], 0.2), at(N_[0], N_[1], 0.2), at(N_[0], N_[1], 1.5), at(Lf[0], Lf[1], 0.5)])) { c.fillStyle = '#0f4f86'; c.fill(); } if (shape([at(Rt[0], Rt[1], 0.2), at(N_[0], N_[1], 0.2), at(N_[0], N_[1], 1.5), at(Rt[0], Rt[1], 0.5)])) { c.fillStyle = '#0c4273'; c.fill(); }
+      K.forEach(function (t, i) { if (shape(t.map(function (q) { return at(q[0], q[1], q === N_ ? 1.5 : 0.5); }))) { c.fillStyle = i ? '#1d83cf' : '#4db4f7'; c.fill(); } });
+      if (shape([T, Rt, N_, Lf].map(function (q) { return at(q[0], q[1], q === N_ ? 1.5 : 0.5); }))) { c.strokeStyle = '#fff'; c.lineWidth = 2.2; c.stroke(); }
+    }
     var nm = np && document.getElementById('nextRoad').classList.contains('visible') && !document.body.classList.contains('nonext') ? np : null, nk = nm && nm.name ? baseRoad(nm.name) : '';
-    c.lineJoin = 'round'; c.lineCap = 'round'; c.globalAlpha = ar.fade;
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    var C3 = pic ? null : nightNow() ? GNIGHT : GDAY; if (!pic) { c.globalAlpha = gpsLost ? 0.35 : 1; scene(); }
+    c.globalAlpha = ar.fade;
     if (s.M && ar.fade > 0.02) {
       // side roads first, your road over them
       var far = pic ? 230 : 330, A = s.arms.filter(function (a) { return a.s - me.s < far && a.s > me.s - 25; }).sort(function (a, b) { return b.s - a.s; });
-      var ink = pic ? '120,226,255' : '214,226,240';
+      var ink = pic ? '120,226,255' : C3.ink;
       A.forEach(function (a) {
-        if (hiddenAt(a.s)) return;
-        var hot = nk && baseRoad(a.n) === nk, zb = zr(a.s), aL = a.L.map(function (p) { return [p[0], p[1], (p[2] || 0) + zb]; }), l = side(aL, -a.h), r = side(aL, a.h), l3 = l.map(function (p) { return cam(p); }), r3 = r.map(function (p) { return cam(p); });
+        if (hiddenAt(a.s) || !pic && !(nk && baseRoad(a.n) === nk)) return;   // with the camera off they're on the ground already
+        var hot = nk && baseRoad(a.n) === nk, zb = zr(a.s), aL = a.L.map(function (p) { return [p[0], p[1], (pic ? p[2] || 0 : 0) + zb]; }), l = side(aL, -a.h), r = side(aL, a.h), l3 = l.map(function (p) { return cam(p); }), r3 = r.map(function (p) { return cam(p); });
         if (shape(l3.concat(r3.slice().reverse()))) { c.fillStyle = hot ? gr('255,161,51', pic ? 0.34 : 0.5) : gr(pic ? '90,200,255' : '52,70,94', pic ? 0.16 : 0.75); c.fill(); }
         c.beginPath(); trace(l3); trace(r3); c.strokeStyle = hot ? gr('255,178,84', 0.95) : gr(ink, 0.5); c.lineWidth = hot ? 2.4 : 1.6; c.stroke();
       });
       var from = me.s - (pic ? 4 : 30), runs = [], run = null;
       s.C.forEach(function (q, i) { if (q.s <= from) return; if (hid[i]) { run = null; return; } if (!run) runs.push(run = [[], []]); var z = zr(q.s); run[0].push(cam([q.p[0] - q.t[1] * q.h, q.p[1] + q.t[0] * q.h, z])); run[1].push(cam([q.p[0] + q.t[1] * q.h, q.p[1] - q.t[0] * q.h, z])); });
-      c.fillStyle = gr(pic ? '0,170,255' : '38,54,76', pic ? 0.2 : 1, pic ? 0.25 : 0);
+      c.fillStyle = gr(pic ? '0,170,255' : C3.road, pic ? 0.2 : 1, pic ? 0.25 : 1);
       runs.forEach(function (r_) { if (r_[0].length > 1 && shape(r_[0].concat(r_[1].reverse()))) c.fill(); });
       var E = [], over = [];   // the edges: what you can see, and what's over the crest, faintly
       s.E.forEach(function (side_) { side_.forEach(function (rn) {
@@ -6733,6 +7168,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
         if (ln) { rows = []; for (k = 1; k < ln.n; k++) if (ln.ow || ln.n < 4 || ln.n % 2 || k !== ln.n / 2) rows.push((k - ln.n / 2) * s.lw); }
         if (rows.length) { var a0 = arAt(s, u), a1 = arAt(s, u + 3), z0_ = zr(u), z1_ = zr(u + 3); rows.forEach(stripe); }
       }
+      if (!pic) { overRoad(); acrossRoad(); }
       function stripe(o) { var w = 0.09; if (shape([cam([a0.p[0] + a0.t[1] * (o - w), a0.p[1] - a0.t[0] * (o - w), z0_]), cam([a1.p[0] + a1.t[1] * (o - w), a1.p[1] - a1.t[0] * (o - w), z1_]), cam([a1.p[0] + a1.t[1] * (o + w), a1.p[1] - a1.t[0] * (o + w), z1_]), cam([a0.p[0] + a0.t[1] * (o + w), a0.p[1] - a0.t[0] * (o + w), z0_])])) c.fill(); }
       // the middle of a wide two-way road: one line, unbroken
       var mid = [], mids = []; s.C.forEach(function (q, i) { if (q.s < from || hid[i] || !q.l || q.l.ow || q.l.n < 4 || q.l.n % 2) { mid = []; return; } if (!mid.length) mids.push(mid); mid.push(cam([q.p[0], q.p[1], zr(q.s)])); });
@@ -6749,11 +7185,8 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
         }
         c.globalAlpha = ar.fade;
       }
-      if (!pic) {   // you
-        var o_ = [me.x, me.y], hv = [Math.sin(az), Math.cos(az)], P4 = [[0, 3.6], [2.1, -2.4], [0, -1.2], [-2.1, -2.4]].map(function (q) { return cam([o_[0] + hv[0] * q[1] + hv[1] * q[0], o_[1] + hv[1] * q[1] - hv[0] * q[0]], 0.2); });
-        if (shape(P4)) { c.fillStyle = '#2b9de6'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke(); }
-      }
     }
+    if (!pic && !gpsLost) { c.globalAlpha = 1; meDraw(); }
     if (ar.line && pic) {   // lining up: the horizon, and straight ahead
       c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.5; c.setLineDash([8, 8]); c.beginPath(); c.moveTo(0, hz - (0 - W / 2) * Math.tan(-ro)); c.lineTo(W, hz - (W / 2) * Math.tan(-ro)); c.moveTo(cx + f * Math.tan((me.yaw - az / R) * R), hz - 26); c.lineTo(cx + f * Math.tan((me.yaw - az / R) * R), hz + 26); c.stroke(); c.setLineDash([]); }
     // ---- what's coming up, standing at its real place ----
@@ -6785,6 +7218,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
       var lab = $('nextRoadLabel').textContent, name = $('nextRoadName').textContent, dtx = $('nextRoadDistance').textContent, z_ = Math.max(17, 25 - Math.max(0, nm.d - 60) / 60), no_ = spot(nm.lat, nm.lon, pic ? 5 : 9);
       if (name && no_) plate(no_, name, (lab && !/^NEXT/.test(lab) ? lab.charAt(0) + lab.slice(1).toLowerCase() + ' \u00b7 ' : '') + dtx, nm.kind === 'exit' ? '#0b6b38' : 'rgba(10,58,122,.94)', nm.kind === 'exit' ? '#bff0d2' : '#dbe9ff', z_);
     }
+    if (!pic && ar.fade > 0.3) bigSigns();   // 1.54
     // 1.51: a low bridge: its beam across the road at its real height, with the height on a sign
     if (ar.fade > 0.3) s.items.forEach(function (it) {
       var d = it.s - me.s; if (it.k !== 'H' || d < 2 || d > 330) return;
@@ -6803,13 +7237,13 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
       signs.push(function () { box(x, y, w, h, 4 * k); c.fillStyle = '#10151c'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.stroke(); ['#ff4a4a', '#ffc53d', '#3ddc78'].forEach(function (q, i) { c.fillStyle = q; c.beginPath(); c.arc(o.t[0], y + h * (0.19 + 0.31 * i), 4.6 * k, 0, 7); c.fill(); }); });
     });
     signs.forEach(function (f) { f(); });
-    if (s.streets && ar.fade > 0.4) {   // the next side street, by name, on the side it's on
+    if (s.streets && ar.fade > 0.4 && me.a < 45) {   // the next side street, by name, on the side it's on
       var st = s.streets.filter(function (q) { return q.s - me.s > 9 && q.s - me.s < 190 && baseRoad(q.n) !== nk; }), s0 = st[0], got = {};
-      if (s0) st.filter(function (q) { return q.s < s0.s + 18; }).forEach(function (q) {
-        if (got[q.side]) return; got[q.side] = 1;
+      if (s0) st.filter(function (q) { return !pic || q.s < s0.s + 18; }).forEach(function (q) {
+        if (pic && got[q.side] || !pic && (got.n || 0) >= 5 || hiddenAt(q.s)) return; got[q.side] = 1;
         var p = q.L[0], b = q.L[1], l = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, m = (q.hf || s.half) + 7, g = cam([p[0] + (b[0] - p[0]) / l * m, p[1] + (b[1] - p[1]) / l * m, zr(q.s) + (b[2] || 0) * Math.min(1, m / l)], pic ? 1.6 : 2); if (g[2] < 3) return; g = scr(g);
-        var t = q.side > 0 ? shortRoad(q.n) + ' \u2192' : '\u2190 ' + shortRoad(q.n), sz = 17; c.font = '800 ' + sz + 'px ' + SF; var w = c.measureText(t).width, x = q.side > 0 ? g[0] : g[0] - w; x = Math.max(8, Math.min(W - w - 8, x)); var y = Math.max(top, g[1] - sz); if (!free(x, y, w, sz + 4)) return;
-        taken.push([x, y, w, sz + 4]); c.textAlign = 'left'; c.textBaseline = 'top'; c.lineWidth = 4.5; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, x, y); c.fillStyle = '#fff'; c.fillText(t, x, y);
+        var t = q.side > 0 ? shortRoad(q.n) + ' \u2192' : '\u2190 ' + shortRoad(q.n), sz = pic ? 17 : Math.max(13, Math.min(19, 21 - (q.s - me.s) / 22)); c.font = '800 ' + sz + 'px ' + SF; var w = c.measureText(t).width, x = q.side > 0 ? g[0] : g[0] - w; x = Math.max(8, Math.min(W - w - 8, x)); var y = Math.max(top, g[1] - sz); if (!free(x, y, w, sz + 4)) return;
+        got.n = (got.n || 0) + 1; taken.push([x, y, w, sz + 4]); c.textAlign = 'left'; c.textBaseline = 'top'; c.lineWidth = 4.5; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, x, y); c.fillStyle = '#fff'; c.fillText(t, x, y);
       });
     }
     c.globalAlpha = 1;
@@ -6821,7 +7255,8 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
     if (t - ar.last < (still ? (ar.stream ? 90 : 240) : 30)) return;   // 30 a second while moving, a few when stopped
     var dt = Math.min(0.3, Math.max(0.001, (t - ar.last) / 1000)); ar.last = t;
     if (now - ar.built > 1000) { try { arBuild(); } catch (e) { ar.built = now; } }
-    arDraw(now, dt);
+    var t0_ = window.performance ? performance.now() : 0; arDraw(now, dt);
+    if (!ar.stream && t0_) { ar.ms = (ar.ms || 5) * 0.95 + (performance.now() - t0_) * 0.05; if (now - (ar.bqT || 0) > 4000) { ar.bqT = now; if (ar.ms > 13 && (ar.bq == null || ar.bq > 20)) ar.bq = Math.round((ar.bq == null ? 170 : ar.bq) * 0.65); else if (ar.ms < 6 && ar.bq != null && ar.bq < 170) ar.bq = Math.min(170, ar.bq + 15); } }   // 1.53: fewer buildings if the phone is finding it hard
     if (ar.stream && !ar.line) { if (ar.pitch != null && ar.pitch < -0.6) { ar.dn = ar.dn || now; if (now - ar.dn > 2500 && !ar.dnS) { ar.dnS = 1; arMsg('Stand the phone up so its camera faces the road', 5000); } } else { ar.dn = 0; ar.dnS = 0; } }
     if (gpsLost !== ar.gl) { ar.gl = gpsLost; if (gpsLost) arMsg('No GPS. The road is back as soon as it is.'); else arMsg(''); }
     if (ar.tapAt && now - ar.tapAt > 6000 && !ar.line && $('arTip').hidden && !$('ar').classList.contains('quiet')) $('ar').classList.add('quiet');
@@ -8208,7 +8643,7 @@ if (on !== nmFar) { nmFar = on; placeMain(); }   // panning: names from further 
     var box = $('trlBox'); if (box) box.addEventListener('toggle', function () { if (!box.open) { var v = box.querySelector('video'); if (v) v.pause(); } });
   })();
   // 1.29: Settings > Help > Update list. Add each new version at the top of UPDATES.
-  var UPDATES = [["1.52", "31 Dec 2026", ["AR hills are only drawn where the height survey can be believed. Among the city\u2019s tall buildings, and on steep mountain roads, the road is drawn flatter."]], ["1.51", "31 Dec 2026", ["Search finds a house number anywhere in Victoria from the state\u2019s own list: \u201c40 Frank St\u201d. A number that isn\u2019t listed shows where it would be.", "House numbers: the number on each side of you, in a tab on the road sign. Off until you switch it on in Settings, Driving, Road sign and panels. Tapping the road sign shows them either way.", "Emergency markers: search for the code on the green sign, like MYT553, for its place, the nearest intersection and the way in. They can also be shown on the map.", "The speed limit changes where the sign is, not at the nearest join in the map, and no longer flicks over and back on short bits of road.", "AR draws the real number of lanes where it\u2019s known, follows hills, and shows low bridges at their height. Hills and bridges are only in AR.", "Gates and bollards can be shown on the map. Missing level crossings and roundabouts are filled in from the state\u2019s map.", "More speed bumps, from hump signs seen in street photos."]], ["1.50", "31 Dec 2026", ["AR is redrawn: your road, its edges and broken line, and the side roads are laid on the ground ahead in true perspective, with the next major road\u2019s name standing at its real distance.", "AR: the speed zone is painted on the road just ahead, and the camera and traffic lights ahead stand where they really are.", "AR holds steady using the phone\u2019s motion sensors and your road\u2019s own line, and carries on through short GPS gaps.", "AR: Camera on or off. With it off, the road is drawn on plain black.", "AR: Line up lets you drag the drawn road onto the real one. The buttons hide after a few seconds. Tap the screen to bring them back."]], ["1.49", "31 Dec 2026", ["A short street\u2019s name no longer carries on past the end of the street and across a bigger road.", "Saving Melbourne for offline carries on where it stopped if the app is closed part way. Finish saving only fetches what\u2019s missing.", "What\u2019s saved for offline now shows on the Offline and backup line in Settings, and when you tap the status dot.", "Default zoom: street names come back sooner after you tap it.", "The re-entry line for a freeway exit is no longer cut off on a narrow panel.", "AR: the first time you open it, a short note on lining it up."]], ["1.48", "30 Dec 2026", ["Default zoom button: touch or move the map and it shows at the bottom, on the other side from Re-centre. One tap takes you back to your usual zoom.", "Choose your own default zoom in Settings, Driving, Driving view. Drag the slider and the sample map shows what you get at each zoom."]], ["1.47", "30 Dec 2026", ["Courts and dead ends follow every bend exactly. Some had a thin dark gold sliver beside them when you zoomed right in."]], ["1.46", "30 Dec 2026", ["McDonald\u2019s, KFC, Hungry Jack\u2019s, Red Rooster and Guzman y Gomez are on the map, with a small knife and fork and the name. They show once you zoom in, and street names always come first.", "Parks, reserves and showgrounds have a clear edge, and ovals are a darker green, like Melway. Paddocks are white now, so you can see where a reserve starts and finishes."]], ["1.45", "30 Dec 2026", ["Car parks have a light blue P, like Melway. It sits in a clear spot off the lanes, and never on a street name, a street or traffic lights. Smaller car parks get theirs as you zoom in."]], ["1.44", "30 Dec 2026", ["Police stations have a badge with blue and white checks. The old P looked like parking, now that car parks are on the map."]], ["1.43", "30 Dec 2026", ["Car parks are on the map, drawn the way they look from above: grey where you drive, the bays each side, and a clear gap where a way in meets the street. Shopping centres, supermarkets, stations, hospitals and the rest.", "Cut-throughs and ways in and out are a little wider and darker than the parking aisles. White arrows show the one-way lanes.", "House driveways, back lanes, loading docks and staff-only lanes stay off. The car parks come with the road data, so they show once it has been rebuilt."]], ["1.42", "29 Dec 2026", ["Golf courses, cemeteries, racecourses, airports (with their runways), zoos, theme parks and stadiums are on the map with their real shape, a border and their name.", "Schools have a border, and far more of them have their name.", "Street names always come first. Place names fit in the gaps around them, in smaller letters where they need to."]], ["1.41", "29 Dec 2026", ["Hospitals, universities and TAFEs are on the map with their real grounds, a border and their name: hospitals in pink, universities in yellow.", "Industrial estates, business parks, terminal stations, treatment plants and big named warehouses show too, once the road data has been rebuilt with the new build_roads.py."]], ["1.40", "29 Dec 2026", ["Shopping centres are on the map: the real shape of the building, with a border and its name, across all of Victoria. Big stores like Bunnings, IKEA and Harvey Norman have theirs too.", "Park names no longer sit on top of a street name for a moment while the streets are being worked out."]], ["1.39", "29 Dec 2026", ["Sideways now has the same layout as upright. One slim bar has the compass, your road, the suburb and what\u2019s next. The speed is gone, and the buttons stay out of the way until you tap the map. The map fills 87% of the screen, up from about 75%.", "Fixed: a road\u2019s name could show twice, one on top of the other. A long name near the edge of a map tile was drawn by both tiles, in two different places. Each name is now drawn once. A name that was sliding when the map changed could also be left behind, and that\u2019s fixed too.", "Main road names avoid curling round tight corners like ramps."]], ["1.38", "29 Dec 2026", ["The city no longer flashes up behind the location question. The night road from the Start screen stays up while Heading finds you, with the way you\u2019re facing, then fades straight into your own street.", "If location is blocked, it says so there and on the road sign, with the steps to turn it on and a Try again button."]], ["1.37", "29 Dec 2026", ["Street names no longer pop. When a name on the screen changes width or shifts along its street, it glides there. One that\u2019s new or no longer fits fades in or out. While you\u2019re driving, names on the screen don\u2019t get wider at all, and only slim down when another name needs the room."]], ["1.36", "29 Dec 2026", ["The Driving font no longer costs you any street names. Every street that has a name in Standard has one in Driving. Where there\u2019s room it\u2019s in the full-width letters, and where it\u2019s tight it\u2019s in a slimmer cut of the same letters."]], ["1.35", "29 Dec 2026", ["New setting under Personalisation, Map style: Street name font. Eight to pick from, for the street and road names on the street directory map. Standard stays the default. Driving is the easiest to read at a glance.", "Fixed: now and then a street\u2019s name sat partly on the edge of the one beside it."]], ["1.34", "29 Dec 2026", ["Every train station is on the map as a landmark: a bigger blue train symbol with the station\u2019s name in bold beside it, at the normal zoom and well past it. They used to be a tiny symbol whose name vanished as soon as a street name touched it. Now stations go up first and street names go round them.", "Stations keep clear of traffic lights, and Flinders Street and Town Hall, or Melbourne Central and State Library, each get their own.", "A suburb\u2019s name that would sit on its own station moves over for it.", "With the map turned the way you\u2019re driving, street names no longer run over the suburb names."]], ["1.33", "28 Dec 2026", ["Park and reserve names show at the normal zoom. They were being pushed off by any street name that touched them, worst with larger map text. Each one now finds a clear spot on its own green, over two or three lines if it needs to. Street names keep their places.", "Speed limits: the official figures fill in blank roads and can lower a limit, but no longer raise one the map already had (the Eastern Freeway went from its roadworks 80 back to 100). Needs one road-data build.", "School zones on 80 and faster roads (60 at school times) no longer show 60 all day.", "New streets with no sign no longer show 100 in housing estates.", "Two different petrol stations across the road from each other both show, and EV chargers no longer show as petrol pumps.", "Saving for offline says it is looking for the map files while it does."]], ["1.32", "27 Dec 2026", ["The map opens a step further out, where reserves and parks are named as well as streets.", "One symbol per place: a petrol station that showed two pumps side by side now shows one. The same goes for police, hospitals, Play, Vet, schools, stations, parks and the small labels.", "Park and reserve names try other spots around the park when a street name is in the way, so more of them show."]], ["1.31", "27 Dec 2026", ["Grid lines: a new setting in Map > On the map. Faint light-blue lines in a square grid every 500 m, like a street directory page, with no border or letters. It starts off.", "On a new install, larger map text and the arrow in the centre are now on. Phones that already have Heading keep their settings.", "Speed limits come from Transport Victoria\u2019s official speed zones from the next monthly road-data build. Where the official figure is a school zone\u2019s 40, the road\u2019s normal limit stays, because the app can\u2019t tell when a school zone is on.", "Road names are checked against Vicmap, the state\u2019s official road list. Clear misspellings are corrected and other differences are listed for checking.", "Petrol stations always show from a little further out, no longer hidden behind street names.", "New on the map: local park and reserve names, train stations, and Play, Vet, Lib, PO, Fire Stn and WC labels close in.", "Speed bumps are a slim red bar lying across the road, instead of the larger yellow sign."]], ["1.30", "27 Dec 2026", ["Saving Melbourne for offline no longer leaves map pieces and letter files missing. Your site answers “too many requests” when thousands of pieces are asked for at once, and Heading now waits and slows down instead of counting them as failed.", "Finish saving only fetches what’s still missing. It used to download all 5,050 files again, which made it worse.", "Map pieces for the rest of Victoria fall back to OpenFreeMap during a save, as Melbourne’s already did.", "The letter files are saved first.","Saving keeps to OpenFreeMap’s rules: at most 4 requests at once, and 3,000 map pieces or 50 MB in one save. Your own Melbourne file does the rest.", "A new month’s road data is picked up while Heading is open (it checks every 30 minutes). It used to wait until you restarted the app.", "Restoring a backup either works fully or changes nothing, and tells you which.", "Watch the trailer in Settings > Help. It only downloads when you tap Play.","Exit names from the next monthly road-data build drop words like “off ramp” and “exit”."]],["1.29","26 Dec 2026",["Saving Melbourne for offline finishes even when your site's Melbourne map file doesn't answer: it looks for the file again and takes the missing pieces from OpenFreeMap. That is the same fixed area for everyone, so it says nothing about where you are.","A save that fails now says which part failed, instead of always blaming the connection.","The demo drive and the feature tour are gone.","The map comes back by itself if iPhone clears its graphics while Heading sits in the background. It used to stay blank until you reopened the app.","GPS and the compass start again when you come back from the lock screen or another app.","The camera alert sound is unlocked again on your first tap after coming back, so it can't play silently.","No text on the screen or in Settings can be highlighted any more. The search box still works.","Your street address and suburb were taken out of notes inside the app's code.","This update list."]],["1.28","26 Dec 2026",["Far fewer map redraws: about 15 to 26 a second while driving instead of 62, and 2 to 6 while stopped.","Road names are worked out once per road. That part went from 44% of the app's work to about 0.2%.","A road-data download that stalls is given up after 20 seconds and asked for again, so one stuck square can't freeze the sign, cameras and lights.","Cameras on the other side of a divided road no longer set off the full alert.","In a tunnel, the position estimate waits when the phone's shaking says you've stopped, instead of driving on without you.","Search understands St and La both ways, so St Kilda Road and La Trobe Street can be found.","Leaving a camera's road for 40 seconds and coming back counts as a new warning.","Map pieces you'd already kept are no longer thrown away when the map file is updated.","Sunset while the map was loading no longer leaves it in daytime colours."]],["1.27","25 Dec 2026",["Map files for the rest of Victoria, so the street-directory map works outside Melbourne too."]],["1.26","",["A fault in one part (odd map data, say) stays in that part: the compass, map, panel and camera alert carry on.","Handles a full phone: old map pictures go first, then the oldest pieces outside Melbourne.","Opening Heading with no signal (an underground car park) no longer leaves the map file unfound until the next start.","In a tunnel jam, the estimate waits at the far end for you.","Standing still, GPS drift and a trembling compass no longer move the map.","Search takes unit addresses like Unit 2, 10 Smith St or 2/10 Smith St.","A question box no longer freezes the map and the alerts.","Settings are saved straight away, not only when you next change something.","Shows when the road data and the Melbourne map were made.","Zoomed out, it no longer fetches map pieces for the whole world."]],["1.25","24 Dec 2026",["Every street name is placed by the app itself."]],["1.24","24 Dec 2026",["Lights, railway crossings, signs and bumps are drawn in the map itself, so street names sit over them instead of being covered.","Side streets that don't meet a main road carry on through the streets ahead, as you could drive them."]],["1.23","24 Dec 2026",["More map: the slim road sign moved to the bottom, because iOS blurs the strip under the clock."]],["1.22","24 Dec 2026",["More map layout: the same sign, panel, compass and alerts as one slim block, with the map filling the rest of the screen."]],["1.21","",["North up leans the way you're going on a steady idea of direction, so small wobbles and gentle bends don't swing it.","Map pieces that couldn't load are filled in when signal returns.","A road-data square that didn't arrive is tried again shortly.","One bad GPS reading on the move is covered by the tunnel estimate."]],["1.20","",["Named laneways are on the map. Named driveways and car parks are left off, like unnamed ones.","One camera icon, and a camera only counts when the road past it is yours by name. Before, 1 warning in 7 was for a camera on another road."]],["1.19","",["Only cameras on your road warn you.","Freeways are read the way the traffic runs, so the other side doesn't count.","Going round a roundabout, the street across no longer flashes up.","Just past an exit, it waits to see which way you went."]],["1.18","",["Big road-matching rework: it remembers the pieces of road it's following, so hairpins, divided roads and roads side by side stay right.","GPS jumps you couldn't have driven are tidied before anything uses them.","Exits are measured along the freeway itself, so one round a bend isn't short or missing.","Ramps named like roads are treated as ramps, and service roads need to be clearly nearer to win.","No speed limit is shown on a ramp rather than the freeway's.","Typing a place's whole name puts that place first in search."]],["1.17","",["Freeway ramps are recognised, so the sign no longer reads them as off road.","Labels are fitted again when the text beside them grows, and a name too long for one line goes on two, never cut off.","Unnamed service lanes (alleys, driveways, car-park aisles) aren't drawn, as in Melway."]],["1.16","",["Sideways layout: the same app laid out for a wide screen.","Search for shops, food, parks, schools and more across Victoria.","Another camera just past one is covered by the same warning instead of buzzing again.","Big intersections with several sets of lights count as one.","The road follower was rewritten and checked on real Melbourne roads.","Asks iPhone not to clear the saved map and roads when space runs short.","Reopening somewhere else while stopped starts fresh instead of keeping the old road."]],["1.15","",["The sign fades softly from one name to the next.","Distances count down in calm steps: 0.1 km from 1 km, 50 m down to 300 m, then 10 m.","Stopped at lights, it keeps the way you were driving instead of the car-confused compass."]],["1.14","",["The panel holds one thing at a time until you've really passed it, then moves to the next.","Stopped reads 0 km/h, not 1.","The suburb label no longer flips back and forth along a border.","Short GPS wobbles no longer blank the sign, and drifting beside your road at speed isn't counted as leaving it."]],["1.13","",["State view like the Melway state map: every main road in Victoria from your own data when zoomed right out."]],["1.12","",["Fixed iOS 26 leaving an empty strip at the top of the installed app.","The panel keeps its place when there's nothing ahead, so the map never changes size.","Street names sit beside the road, just above the line, as in a Melway.","Long names on the road sign shrink to fit."]],["1.11","",["Opens from the copy saved on the phone and checks for a newer version, with an Update button.","Follows the road in front of you round its bends.","Pedestrian lights get their own symbol."]],["1.10","",["The road data (names, lights, cameras) is saved for offline use along with the map.","Inside Victoria nothing about your position is sent online, even if the saved road data fails to load.","Keeps the screen on again each time you come back to the app.","The road name comes back as soon as GPS does.","Every kind of panel is exactly the same height."]],["1.09","",["No notes were kept for this version."]],["1.08","",["The panel keeps one height, with long names shrunk onto one line.","Lights and roundabouts up to 1.5 km ahead can be named."]],["1.07","",["No notes were kept for this version."]],["1.06","",["Melway-style symbols for lights and roundabouts in the panel.","The settings button and status dot fade out of the way of a camera alert.","The suburb label always shows the whole name."]],["1.05","",["The map comes from your own map file on your site (Melbourne)."]],["1.04","",["No notes were kept for this version."]],["1.03","",["More streets and names on the map, like a Melway page.","The road named at lights or a roundabout is the one that actually crosses there."]],["1.02","",["Opening one Settings section closes the others, sliding shut.","New default settings applied once."]],["1.01","",["Settings main sections and sub-sections look clearly different.","Version numbers go up by 0.01 from here."]],["1.0","",["The map rebuilt on one engine, with smarter road matching.","Lights and roundabouts ahead follow the road you're on, round its bends, up to 1.5 km.","Settings in folding sections with an X that saves and closes."]],["Before 1.0","Test builds",["The first test builds set up the basics: the compass strip, the big street sign and the north-up map.","Offline road data for all of Victoria, rebuilt automatically on GitHub.","Fixed camera alerts with the buzzer from 750 m and 300 m, playing over Spotify.","Traffic lights, speed bumps, freeway exit warnings, your own cameras, the street-directory map look and Settings switches.","Each test build's own changes weren't kept."]]];
+  var UPDATES = [["1.54", "1 Jan 2027", ["Rest stops: rest areas, picnic areas and camp grounds, on the map when you switch them on (Settings, Map, On the map) and in search either way.", "More Stop and Give Way signs, and speed limits checked against signs seen in street photos.", "AR with the camera off: the real buildings, street trees, street lights and tram tracks, zebra crossings, the arrows in your lanes and the big signs over main roads. In the city, its real medians, footpaths and building heights. None of it shows on the ordinary map. It needs the road data build run once."]], ["1.53", "31 Dec 2026", ["AR with the camera off is a proper picture now: the map laid out on the ground in its own colours, with parks, water, railways and every street round you, and buildings standing on it. Sky by day, dark after sunset if the map goes dark.", "The view is lower and closer in town and lifts as you go faster. More side streets are named, speed humps and railway crossings are drawn on your road, and it shows your own arrow or vehicle."]], ["1.52", "31 Dec 2026", ["AR hills are only drawn where the height survey can be believed. Among the city\u2019s tall buildings, and on steep mountain roads, the road is drawn flatter."]], ["1.51", "31 Dec 2026", ["Search finds a house number anywhere in Victoria from the state\u2019s own list: \u201c40 Frank St\u201d. A number that isn\u2019t listed shows where it would be.", "House numbers: the number on each side of you, in a tab on the road sign. Off until you switch it on in Settings, Driving, Road sign and panels. Tapping the road sign shows them either way.", "Emergency markers: search for the code on the green sign, like MYT553, for its place, the nearest intersection and the way in. They can also be shown on the map.", "The speed limit changes where the sign is, not at the nearest join in the map, and no longer flicks over and back on short bits of road.", "AR draws the real number of lanes where it\u2019s known, follows hills, and shows low bridges at their height. Hills and bridges are only in AR.", "Gates and bollards can be shown on the map. Missing level crossings and roundabouts are filled in from the state\u2019s map.", "More speed bumps, from hump signs seen in street photos."]], ["1.50", "31 Dec 2026", ["AR is redrawn: your road, its edges and broken line, and the side roads are laid on the ground ahead in true perspective, with the next major road\u2019s name standing at its real distance.", "AR: the speed zone is painted on the road just ahead, and the camera and traffic lights ahead stand where they really are.", "AR holds steady using the phone\u2019s motion sensors and your road\u2019s own line, and carries on through short GPS gaps.", "AR: Camera on or off. With it off, the road is drawn on plain black.", "AR: Line up lets you drag the drawn road onto the real one. The buttons hide after a few seconds. Tap the screen to bring them back."]], ["1.49", "31 Dec 2026", ["A short street\u2019s name no longer carries on past the end of the street and across a bigger road.", "Saving Melbourne for offline carries on where it stopped if the app is closed part way. Finish saving only fetches what\u2019s missing.", "What\u2019s saved for offline now shows on the Offline and backup line in Settings, and when you tap the status dot.", "Default zoom: street names come back sooner after you tap it.", "The re-entry line for a freeway exit is no longer cut off on a narrow panel.", "AR: the first time you open it, a short note on lining it up."]], ["1.48", "30 Dec 2026", ["Default zoom button: touch or move the map and it shows at the bottom, on the other side from Re-centre. One tap takes you back to your usual zoom.", "Choose your own default zoom in Settings, Driving, Driving view. Drag the slider and the sample map shows what you get at each zoom."]], ["1.47", "30 Dec 2026", ["Courts and dead ends follow every bend exactly. Some had a thin dark gold sliver beside them when you zoomed right in."]], ["1.46", "30 Dec 2026", ["McDonald\u2019s, KFC, Hungry Jack\u2019s, Red Rooster and Guzman y Gomez are on the map, with a small knife and fork and the name. They show once you zoom in, and street names always come first.", "Parks, reserves and showgrounds have a clear edge, and ovals are a darker green, like Melway. Paddocks are white now, so you can see where a reserve starts and finishes."]], ["1.45", "30 Dec 2026", ["Car parks have a light blue P, like Melway. It sits in a clear spot off the lanes, and never on a street name, a street or traffic lights. Smaller car parks get theirs as you zoom in."]], ["1.44", "30 Dec 2026", ["Police stations have a badge with blue and white checks. The old P looked like parking, now that car parks are on the map."]], ["1.43", "30 Dec 2026", ["Car parks are on the map, drawn the way they look from above: grey where you drive, the bays each side, and a clear gap where a way in meets the street. Shopping centres, supermarkets, stations, hospitals and the rest.", "Cut-throughs and ways in and out are a little wider and darker than the parking aisles. White arrows show the one-way lanes.", "House driveways, back lanes, loading docks and staff-only lanes stay off. The car parks come with the road data, so they show once it has been rebuilt."]], ["1.42", "29 Dec 2026", ["Golf courses, cemeteries, racecourses, airports (with their runways), zoos, theme parks and stadiums are on the map with their real shape, a border and their name.", "Schools have a border, and far more of them have their name.", "Street names always come first. Place names fit in the gaps around them, in smaller letters where they need to."]], ["1.41", "29 Dec 2026", ["Hospitals, universities and TAFEs are on the map with their real grounds, a border and their name: hospitals in pink, universities in yellow.", "Industrial estates, business parks, terminal stations, treatment plants and big named warehouses show too, once the road data has been rebuilt with the new build_roads.py."]], ["1.40", "29 Dec 2026", ["Shopping centres are on the map: the real shape of the building, with a border and its name, across all of Victoria. Big stores like Bunnings, IKEA and Harvey Norman have theirs too.", "Park names no longer sit on top of a street name for a moment while the streets are being worked out."]], ["1.39", "29 Dec 2026", ["Sideways now has the same layout as upright. One slim bar has the compass, your road, the suburb and what\u2019s next. The speed is gone, and the buttons stay out of the way until you tap the map. The map fills 87% of the screen, up from about 75%.", "Fixed: a road\u2019s name could show twice, one on top of the other. A long name near the edge of a map tile was drawn by both tiles, in two different places. Each name is now drawn once. A name that was sliding when the map changed could also be left behind, and that\u2019s fixed too.", "Main road names avoid curling round tight corners like ramps."]], ["1.38", "29 Dec 2026", ["The city no longer flashes up behind the location question. The night road from the Start screen stays up while Heading finds you, with the way you\u2019re facing, then fades straight into your own street.", "If location is blocked, it says so there and on the road sign, with the steps to turn it on and a Try again button."]], ["1.37", "29 Dec 2026", ["Street names no longer pop. When a name on the screen changes width or shifts along its street, it glides there. One that\u2019s new or no longer fits fades in or out. While you\u2019re driving, names on the screen don\u2019t get wider at all, and only slim down when another name needs the room."]], ["1.36", "29 Dec 2026", ["The Driving font no longer costs you any street names. Every street that has a name in Standard has one in Driving. Where there\u2019s room it\u2019s in the full-width letters, and where it\u2019s tight it\u2019s in a slimmer cut of the same letters."]], ["1.35", "29 Dec 2026", ["New setting under Personalisation, Map style: Street name font. Eight to pick from, for the street and road names on the street directory map. Standard stays the default. Driving is the easiest to read at a glance.", "Fixed: now and then a street\u2019s name sat partly on the edge of the one beside it."]], ["1.34", "29 Dec 2026", ["Every train station is on the map as a landmark: a bigger blue train symbol with the station\u2019s name in bold beside it, at the normal zoom and well past it. They used to be a tiny symbol whose name vanished as soon as a street name touched it. Now stations go up first and street names go round them.", "Stations keep clear of traffic lights, and Flinders Street and Town Hall, or Melbourne Central and State Library, each get their own.", "A suburb\u2019s name that would sit on its own station moves over for it.", "With the map turned the way you\u2019re driving, street names no longer run over the suburb names."]], ["1.33", "28 Dec 2026", ["Park and reserve names show at the normal zoom. They were being pushed off by any street name that touched them, worst with larger map text. Each one now finds a clear spot on its own green, over two or three lines if it needs to. Street names keep their places.", "Speed limits: the official figures fill in blank roads and can lower a limit, but no longer raise one the map already had (the Eastern Freeway went from its roadworks 80 back to 100). Needs one road-data build.", "School zones on 80 and faster roads (60 at school times) no longer show 60 all day.", "New streets with no sign no longer show 100 in housing estates.", "Two different petrol stations across the road from each other both show, and EV chargers no longer show as petrol pumps.", "Saving for offline says it is looking for the map files while it does."]], ["1.32", "27 Dec 2026", ["The map opens a step further out, where reserves and parks are named as well as streets.", "One symbol per place: a petrol station that showed two pumps side by side now shows one. The same goes for police, hospitals, Play, Vet, schools, stations, parks and the small labels.", "Park and reserve names try other spots around the park when a street name is in the way, so more of them show."]], ["1.31", "27 Dec 2026", ["Grid lines: a new setting in Map > On the map. Faint light-blue lines in a square grid every 500 m, like a street directory page, with no border or letters. It starts off.", "On a new install, larger map text and the arrow in the centre are now on. Phones that already have Heading keep their settings.", "Speed limits come from Transport Victoria\u2019s official speed zones from the next monthly road-data build. Where the official figure is a school zone\u2019s 40, the road\u2019s normal limit stays, because the app can\u2019t tell when a school zone is on.", "Road names are checked against Vicmap, the state\u2019s official road list. Clear misspellings are corrected and other differences are listed for checking.", "Petrol stations always show from a little further out, no longer hidden behind street names.", "New on the map: local park and reserve names, train stations, and Play, Vet, Lib, PO, Fire Stn and WC labels close in.", "Speed bumps are a slim red bar lying across the road, instead of the larger yellow sign."]], ["1.30", "27 Dec 2026", ["Saving Melbourne for offline no longer leaves map pieces and letter files missing. Your site answers “too many requests” when thousands of pieces are asked for at once, and Heading now waits and slows down instead of counting them as failed.", "Finish saving only fetches what’s still missing. It used to download all 5,050 files again, which made it worse.", "Map pieces for the rest of Victoria fall back to OpenFreeMap during a save, as Melbourne’s already did.", "The letter files are saved first.","Saving keeps to OpenFreeMap’s rules: at most 4 requests at once, and 3,000 map pieces or 50 MB in one save. Your own Melbourne file does the rest.", "A new month’s road data is picked up while Heading is open (it checks every 30 minutes). It used to wait until you restarted the app.", "Restoring a backup either works fully or changes nothing, and tells you which.", "Watch the trailer in Settings > Help. It only downloads when you tap Play.","Exit names from the next monthly road-data build drop words like “off ramp” and “exit”."]],["1.29","26 Dec 2026",["Saving Melbourne for offline finishes even when your site's Melbourne map file doesn't answer: it looks for the file again and takes the missing pieces from OpenFreeMap. That is the same fixed area for everyone, so it says nothing about where you are.","A save that fails now says which part failed, instead of always blaming the connection.","The demo drive and the feature tour are gone.","The map comes back by itself if iPhone clears its graphics while Heading sits in the background. It used to stay blank until you reopened the app.","GPS and the compass start again when you come back from the lock screen or another app.","The camera alert sound is unlocked again on your first tap after coming back, so it can't play silently.","No text on the screen or in Settings can be highlighted any more. The search box still works.","Your street address and suburb were taken out of notes inside the app's code.","This update list."]],["1.28","26 Dec 2026",["Far fewer map redraws: about 15 to 26 a second while driving instead of 62, and 2 to 6 while stopped.","Road names are worked out once per road. That part went from 44% of the app's work to about 0.2%.","A road-data download that stalls is given up after 20 seconds and asked for again, so one stuck square can't freeze the sign, cameras and lights.","Cameras on the other side of a divided road no longer set off the full alert.","In a tunnel, the position estimate waits when the phone's shaking says you've stopped, instead of driving on without you.","Search understands St and La both ways, so St Kilda Road and La Trobe Street can be found.","Leaving a camera's road for 40 seconds and coming back counts as a new warning.","Map pieces you'd already kept are no longer thrown away when the map file is updated.","Sunset while the map was loading no longer leaves it in daytime colours."]],["1.27","25 Dec 2026",["Map files for the rest of Victoria, so the street-directory map works outside Melbourne too."]],["1.26","",["A fault in one part (odd map data, say) stays in that part: the compass, map, panel and camera alert carry on.","Handles a full phone: old map pictures go first, then the oldest pieces outside Melbourne.","Opening Heading with no signal (an underground car park) no longer leaves the map file unfound until the next start.","In a tunnel jam, the estimate waits at the far end for you.","Standing still, GPS drift and a trembling compass no longer move the map.","Search takes unit addresses like Unit 2, 10 Smith St or 2/10 Smith St.","A question box no longer freezes the map and the alerts.","Settings are saved straight away, not only when you next change something.","Shows when the road data and the Melbourne map were made.","Zoomed out, it no longer fetches map pieces for the whole world."]],["1.25","24 Dec 2026",["Every street name is placed by the app itself."]],["1.24","24 Dec 2026",["Lights, railway crossings, signs and bumps are drawn in the map itself, so street names sit over them instead of being covered.","Side streets that don't meet a main road carry on through the streets ahead, as you could drive them."]],["1.23","24 Dec 2026",["More map: the slim road sign moved to the bottom, because iOS blurs the strip under the clock."]],["1.22","24 Dec 2026",["More map layout: the same sign, panel, compass and alerts as one slim block, with the map filling the rest of the screen."]],["1.21","",["North up leans the way you're going on a steady idea of direction, so small wobbles and gentle bends don't swing it.","Map pieces that couldn't load are filled in when signal returns.","A road-data square that didn't arrive is tried again shortly.","One bad GPS reading on the move is covered by the tunnel estimate."]],["1.20","",["Named laneways are on the map. Named driveways and car parks are left off, like unnamed ones.","One camera icon, and a camera only counts when the road past it is yours by name. Before, 1 warning in 7 was for a camera on another road."]],["1.19","",["Only cameras on your road warn you.","Freeways are read the way the traffic runs, so the other side doesn't count.","Going round a roundabout, the street across no longer flashes up.","Just past an exit, it waits to see which way you went."]],["1.18","",["Big road-matching rework: it remembers the pieces of road it's following, so hairpins, divided roads and roads side by side stay right.","GPS jumps you couldn't have driven are tidied before anything uses them.","Exits are measured along the freeway itself, so one round a bend isn't short or missing.","Ramps named like roads are treated as ramps, and service roads need to be clearly nearer to win.","No speed limit is shown on a ramp rather than the freeway's.","Typing a place's whole name puts that place first in search."]],["1.17","",["Freeway ramps are recognised, so the sign no longer reads them as off road.","Labels are fitted again when the text beside them grows, and a name too long for one line goes on two, never cut off.","Unnamed service lanes (alleys, driveways, car-park aisles) aren't drawn, as in Melway."]],["1.16","",["Sideways layout: the same app laid out for a wide screen.","Search for shops, food, parks, schools and more across Victoria.","Another camera just past one is covered by the same warning instead of buzzing again.","Big intersections with several sets of lights count as one.","The road follower was rewritten and checked on real Melbourne roads.","Asks iPhone not to clear the saved map and roads when space runs short.","Reopening somewhere else while stopped starts fresh instead of keeping the old road."]],["1.15","",["The sign fades softly from one name to the next.","Distances count down in calm steps: 0.1 km from 1 km, 50 m down to 300 m, then 10 m.","Stopped at lights, it keeps the way you were driving instead of the car-confused compass."]],["1.14","",["The panel holds one thing at a time until you've really passed it, then moves to the next.","Stopped reads 0 km/h, not 1.","The suburb label no longer flips back and forth along a border.","Short GPS wobbles no longer blank the sign, and drifting beside your road at speed isn't counted as leaving it."]],["1.13","",["State view like the Melway state map: every main road in Victoria from your own data when zoomed right out."]],["1.12","",["Fixed iOS 26 leaving an empty strip at the top of the installed app.","The panel keeps its place when there's nothing ahead, so the map never changes size.","Street names sit beside the road, just above the line, as in a Melway.","Long names on the road sign shrink to fit."]],["1.11","",["Opens from the copy saved on the phone and checks for a newer version, with an Update button.","Follows the road in front of you round its bends.","Pedestrian lights get their own symbol."]],["1.10","",["The road data (names, lights, cameras) is saved for offline use along with the map.","Inside Victoria nothing about your position is sent online, even if the saved road data fails to load.","Keeps the screen on again each time you come back to the app.","The road name comes back as soon as GPS does.","Every kind of panel is exactly the same height."]],["1.09","",["No notes were kept for this version."]],["1.08","",["The panel keeps one height, with long names shrunk onto one line.","Lights and roundabouts up to 1.5 km ahead can be named."]],["1.07","",["No notes were kept for this version."]],["1.06","",["Melway-style symbols for lights and roundabouts in the panel.","The settings button and status dot fade out of the way of a camera alert.","The suburb label always shows the whole name."]],["1.05","",["The map comes from your own map file on your site (Melbourne)."]],["1.04","",["No notes were kept for this version."]],["1.03","",["More streets and names on the map, like a Melway page.","The road named at lights or a roundabout is the one that actually crosses there."]],["1.02","",["Opening one Settings section closes the others, sliding shut.","New default settings applied once."]],["1.01","",["Settings main sections and sub-sections look clearly different.","Version numbers go up by 0.01 from here."]],["1.0","",["The map rebuilt on one engine, with smarter road matching.","Lights and roundabouts ahead follow the road you're on, round its bends, up to 1.5 km.","Settings in folding sections with an X that saves and closes."]],["Before 1.0","Test builds",["The first test builds set up the basics: the compass strip, the big street sign and the north-up map.","Offline road data for all of Victoria, rebuilt automatically on GitHub.","Fixed camera alerts with the buzzer from 750 m and 300 m, playing over Spotify.","Traffic lights, speed bumps, freeway exit warnings, your own cameras, the street-directory map look and Settings switches.","Each test build's own changes weren't kept."]]];
   (function () {
     var box = $('updList'); if (!box) return;
     UPDATES.forEach(function (u) {

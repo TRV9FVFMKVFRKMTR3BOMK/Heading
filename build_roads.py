@@ -1040,12 +1040,13 @@ def speed_signs():
         for i in {0, (len(flat) // 4) * 2, len(flat) - 2}:
             for d, a, o, s in G.find(flat[i], flat[i + 1], 200):
                 if s[4] == k: got[id(s)] = s
-        if not got: why['no sign on it'] += 1; continue
+        ed = (B.tl if key[0] == 'l' else B.tm)[key[1]]; seen_ = photo_says(k, flat, osm, off, ed)       # 1.54: signs in street photos, taken after the road was last edited
+        if not got and not seen_: why['no sign on it'] += 1; continue
         if any(s[2] == osm for s in got.values()): why['a sign agrees with the lower limit'] += 1; continue
-        ed = (B.tl if key[0] == 'l' else B.tm)[key[1]]
         new = [s for s in got.values() if s[2] == off]
-        if not new: why['signs say something else'] += 1; continue
-        if not ed or max(s[5] for s in new) <= ed: why['sign is no newer than the map'] += 1; continue
+        if not new and not seen_: why['signs say something else'] += 1; continue
+        if not seen_ and (not ed or max(s[5] for s in new) <= ed): why['sign is no newer than the map'] += 1; continue
+        if seen_: why['(raised because a street photo shows the sign)'] += 1
         if key[0] == 'l':
             c_, n_, f_, _ = B.lines[key[1]]; B.lines[key[1]] = (c_, n_, f_, off)
         else:
@@ -1096,8 +1097,181 @@ def speed_signs():
         h = s[7] if abs(diff(s[7], into)) <= 90 else (s[7] + 180) % 360
         CSIGNS.append([round(s[0], 5), round(s[1], 5), s[2], int(round(h)) % 360, WAYS[s[6]][0]])
     src_say('Speed signs: %d kept where the limit changes, in %.0f s' % (len(CSIGNS), time.time() - t0))
+# ==== 1.54: signs and road markings seen in street photos (Mapillary), read once and used for several things ====
+KEPT = {}               # last month's copies, read before the data folder is cleared
+def old_json(name):
+    try:
+        with open(os.path.join(OUT, name), encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return None
+_off = old_json('official.json') or {}
+def mvt_points(d, want):
+    """The points of a vector map tile: [(x 0-1, y 0-1, fields)]. Just enough of the format for signs."""
+    def rd(b):          # one message: field number -> values
+        i, out = 0, []
+        def vi():
+            nonlocal i
+            r = s = 0
+            while True:
+                c = b[i]; i += 1; r |= (c & 127) << s; s += 7
+                if c < 128: return r
+        while i < len(b):
+            t = vi(); w = t & 7
+            if w == 0: v = vi()
+            elif w == 2: l = vi(); v = b[i:i + l]; i += l
+            elif w == 1: v = b[i:i + 8]; i += 8
+            elif w == 5: v = b[i:i + 4]; i += 4
+            else: return out
+            out.append((t >> 3, v))
+        return out
+    def ints(b):
+        i, o = 0, []
+        while i < len(b):
+            r = s = 0
+            while True:
+                c = b[i]; i += 1; r |= (c & 127) << s; s += 7
+                if c < 128: break
+            o.append(r)
+        return o
+    out = []
+    for fn, lay in rd(d):
+        if fn != 3: continue
+        keys, vals, feats, ext = [], [], [], 4096
+        for k, v in rd(lay):
+            if k == 3: keys.append(v.decode('utf-8', 'replace'))
+            elif k == 4:
+                x = rd(v); vals.append(x and (x[0][1].decode('utf-8', 'replace') if isinstance(x[0][1], bytes) and x[0][0] == 1 else x[0][1]))
+            elif k == 2: feats.append(v)
+            elif k == 5: ext = v
+        for f in feats:
+            tg = geo = None; ty = 0
+            for k, v in rd(f):
+                if k == 2: tg = ints(v)
+                elif k == 4: geo = ints(v)
+                elif k == 3: ty = v
+            if ty != 1 or not geo or not tg: continue
+            p = {keys[tg[i]]: vals[tg[i + 1]] for i in range(0, len(tg) - 1, 2) if tg[i] < len(keys) and tg[i + 1] < len(vals)}
+            if not want(p): continue
+            z = lambda v: (v >> 1) ^ -(v & 1)
+            if len(geo) >= 3: out.append((z(geo[1]) / ext, z(geo[2]) / ext, p))
+    return out
+HUMP = re.compile(r'bump|hump', re.I)
+def raw_filter(out, keys):
+    raw = os.environ.get('RAWOSM', 'src.osm.pbf')
+    if not os.path.exists(raw):
+        return False
+    import subprocess
+    subprocess.run(['osmium', 'tags-filter', raw] + keys + ['-o', out, '--overwrite'], check=True)
+    return True
+def pzip(P):            # places as letters, in order, about 1 m steps
+    r, pa, po = [], 0, 0
+    for a, o in sorted({(int(round(q[0] * 1e5)), int(round(q[1] * 1e5))) for q in P}):
+        for v in (a - pa, o - po):
+            v = ~(v << 1) if v < 0 else v << 1
+            while v >= 32: r.append(chr((32 | (v & 31)) + 63)); v >>= 5
+            r.append(chr(v + 63))
+        pa, po = a, o
+    return ''.join(r)
+def punzip(s):
+    out, i, a, o = [], 0, 0, 0
+    while i < len(s or ''):
+        d = []
+        for _ in (0, 1):
+            r = sh = 0
+            while True:
+                c = ord(s[i]) - 63; i += 1; r |= (c & 31) << sh; sh += 5
+                if c < 32: break
+            d.append(~(r >> 1) if r & 1 else r >> 1)
+        a += d[0]; o += d[1]; out.append((a / 1e5, o / 1e5))
+    return out
+PH, PHAT = {}, [0]      # what's in the photos: 'hump', 'stop', 'give', 'zebra', 'lamp', 'signal', 'limit 60 2023' -> places
+def photo_kind(v, p):   # what a sign or a marking is to us
+    if HUMP.search(v): return 'hump'
+    if v.startswith('regulatory--stop--'): return 'stop'
+    if v.startswith('regulatory--yield--'): return 'give'
+    m = re.match(r'regulatory--maximum-speed-limit-(\d+)--', v)
+    if m and int(m.group(1)) % 10 == 0 and 40 <= int(m.group(1)) <= 110:
+        try:
+            t = float(p.get('last_seen_at') or 0); y = time.gmtime(t / 1000 if t > 1e11 else t).tm_year
+        except Exception:
+            y = 1970
+        return 'limit %s %d' % (m.group(1), y)
+    if v == 'marking--discrete--crosswalk-zebra': return 'zebra'
+    if v == 'object--street-light': return 'lamp'
+    if v.startswith('object--traffic-light--general'): return 'signal'
+    return None
+def photo_read():
+    """Everything of use in Mapillary's signs and objects near Victoria's roads. Not read again for 20 days."""
+    was = _off.get('photo_at') or 0
+    if _off.get('photo') and time.time() - was < 20 * 86400:
+        PH.update({k: punzip(s) for k, s in _off['photo'].items()}); PHAT[0] = was
+        src_say('Street photos: last time\'s used again, %.0f days old: %s' % ((time.time() - was) / 86400, ', '.join('%s %d' % (k, len(v)) for k, v in sorted(PH.items()) if k[:5] != 'limit'))); return
+    old = {k: punzip(s) for k, s in (_off.get('photo') or {}).items()}
+    if not old and _off.get('humps'): old['hump'] = [tuple(q) for q in _off['humps']]
+    tok = (os.environ.get('MAPILLARY_TOKEN') or '').strip()
+    if not tok:
+        PH.update(old); src_say('Street photos: no MAPILLARY_TOKEN set, so ' + ('last time\'s are used' if old else 'none')); return
+    from concurrent.futures import ThreadPoolExecutor
+    cnt = collections.Counter(); n = 16384
+    for W in WAYS:
+        f = W[4]
+        for i in range(0, len(f), 2): cnt[(int((f[i + 1] + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(f[i]))) / math.pi) / 2 * n))] += 1
+    # 50,000 map pieces a day are allowed: the signs first, then the objects where there were most signs
+    CAP1, CAP2 = 39000, 10000; t0, lim = time.time(), int(os.environ.get('PHOTO_LIMIT_S') or 3600)
+    got, full, st, out, vals = {}, True, collections.Counter(), collections.defaultdict(set), collections.Counter()
+    def run(kind, T):
+        nonlocal full
+        row = [0]
+        def one(t):
+            if row[0] > 160 or time.time() - t0 > lim: st['not asked'] += 1; return
+            d = net_get('https://tiles.mapillary.com/maps/vtp/%s/2/14/%d/%d?access_token=%s' % (kind, t[0], t[1], tok), tries=2, wait=4, timeout=30, quiet=True, none404=True)
+            if d is None: st['failed'] += 1; row[0] += 1; return
+            row[0] = 0; st['read'] += 1; m = 0
+            try:
+                for x, y, p in mvt_points(d, lambda p: True):
+                    v = str(p.get('value') or ''); m += 1; k = photo_kind(v, p)
+                    if not k: continue
+                    lo = (t[0] + x) / n * 360 - 180; la = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (t[1] + y) / n))))
+                    out[k].add((round(la, 5), round(lo, 5))); vals[v] += 1
+            except Exception:
+                st['unreadable'] += 1
+            if m: got[t] = got.get(t, 0) + m
+        b4 = st['read']
+        with ThreadPoolExecutor(16) as ex: list(ex.map(one, T))
+        if st['read'] - b4 < 0.97 * len(T): full = False
+    T1 = [t for t, _ in cnt.most_common(CAP1)]; run('mly_map_feature_traffic_sign', T1)
+    T2 = [t for t, _ in sorted(got.items(), key=lambda q: (-q[1], q[0]))[:CAP2]]; run('mly_map_feature_point', T2)
+    src_say('Street photos: %d + %d map pieces (%s), %.0f s. %s' % (len(T1), len(T2), ', '.join('%s %d' % x for x in st.items()), time.time() - t0, ', '.join('%s %d' % (k, len(v)) for k, v in sorted(out.items()) if k[:5] != 'limit')) + (' (%s)' % NET_WHY[0] if st['failed'] else ''))
+    SRC_REPORT.append('  seen: ' + ', '.join('%s %d' % x for x in vals.most_common(24)))
+    if not full:        # not all of it could be read: what there is, with last time's, and it's asked for again next time
+        for k, v in old.items(): out[k] |= set(v)
+    PH.update({k: sorted(v) for k, v in out.items() if v}); PHAT[0] = int(time.time()) if full else 0
+PLIM = Near200()        # speed limit signs in the photos, each on its road: (limit, the year it was last seen, road)
+def photo_limits():
+    n = 0
+    for k, L in PH.items():
+        if k[:5] != 'limit': continue
+        _, v, y = k.split(' ')
+        for la, lo in L:
+            q = seg_near(la, lo, 13)
+            if q and WAYS[q[4]][0]: PLIM.add(q[1], q[2], (int(v), int(y), road_key(WAYS[q[4]][0]))); n += 1
+    if n: src_say('Speed limit signs in street photos: %d beside a road' % n)
+def photo_says(k, flat, osm, off, ed):
+    """Do the photos settle which limit is right? True: signs with the official one, seen after the road was last edited, and none with the other."""
+    got = {}
+    for i in {0, (len(flat) // 4) * 2, len(flat) - 2}:
+        for d, a, o, s in PLIM.find(flat[i], flat[i + 1], 200):
+            if s[2] == k: got[(a, o)] = s
+    v = [s for s in got.values() if s[0] == off]; y = time.gmtime(ed).tm_year if ed else 0
+    return bool(v) and not any(s[0] == osm for s in got.values()) and bool(ed) and max(s[1] for s in v) > y
+# ==== 1.54 photos end ====
 try:
     t_ = time.time(); seg_build(); print('road pieces', len(WAYS), 'squares', len(SEG), 'in %.0f s' % (time.time() - t_), flush=True)
+    try:
+        photo_read(); photo_limits()
+    except Exception as e:
+        import traceback; traceback.print_exc(); src_say('Street photos failed (the rest is unaffected):', repr(e))
     speed_signs()
     if not EVEN: even_out(None)
 except Exception as e:
@@ -2668,11 +2842,96 @@ def thin(g, tol):   # drop points that hardly change the outline (tol in metres)
             keep.add(m); st += [(a, m), (m, c)]
     return [g[i] for i in sorted(keep)]
 
+# ==== 1.54: rest stops: rest areas, picnic areas and camp grounds. Vicmap Features of Interest and the state forests' own list (both CC BY 4.0), and OpenStreetMap ====
+RS, REST_POI = [], []   # [lat, lon, 0 rest area 1 picnic area 2 camp ground, name, what's there, a note]
+class RestOsm(osmium.SimpleHandler):
+    def __init__(self):
+        super().__init__(); self.p = []
+    def take(self, t, la, lo):
+        if t.get('access') in ('private', 'no') or t.get('disused') == 'yes' or t.get('abandoned') == 'yes': return
+        k = 0 if t.get('highway') == 'rest_area' else 1 if t.get('tourism') == 'picnic_site' else 2 if t.get('tourism') == 'camp_site' and t.get('backcountry') != 'yes' else None
+        if k is None: return
+        yes = lambda *a: any(t.get(x) not in (None, 'no', 'none') for x in a)
+        f = ''.join(c for c, on in (('T', yes('toilets')), ('W', yes('drinking_water') and t.get('drinking_water') != 'no'), ('S', yes('shower')), ('B', yes('bbq', 'barbecue_grill')), ('H', t.get('hgv') in ('yes', 'designated')), ('D', yes('sanitary_dump_station'))) if on)
+        self.p.append([la, lo, k, (t.get('name') or '').strip(), f, 'Fees apply' if t.get('fee') == 'yes' else ''])
+    def node(self, n):
+        if n.location.valid(): self.take(n.tags, n.location.lat, n.location.lon)
+    def way(self, w):
+        if w.tags.get('highway') == 'rest_area' or w.tags.get('tourism') in ('picnic_site', 'camp_site'):
+            try:
+                P = [(x.lat, x.lon) for x in w.nodes if x.location.valid()]
+            except Exception:
+                return
+            if P: self.take(w.tags, (min(p[0] for p in P) + max(p[0] for p in P)) / 2, (min(p[1] for p in P) + max(p[1] for p in P)) / 2)
+def tidy_name(s):
+    s = re.sub(r'\s+', ' ', str(s or '')).strip()
+    if s.isupper(): s = re.sub(r"[A-Za-z]+('[A-Za-z]+)?", lambda m: m.group(0)[0].upper() + m.group(0)[1:].lower(), s)
+    return s[:60]
+def rest_stops():
+    t0, n, L = time.time(), collections.Counter(), []
+    ly = WFS.layer('foi_point'); got = 0
+    for k, cql in ((0, "feature_type='community space' AND feature_subtype='rest area'"), (2, "feature_type='community space' AND feature_subtype='camp ground'"), (1, "feature_type='recreational resource' AND feature_subtype='picnic site'")):
+        fs = WFS.pages(ly, 'pfi', cql) if ly else None
+        if fs is None: n['Vicmap: a list that couldn\'t be read'] += 1; continue
+        for f in fs:
+            p = low_keys(f.get('properties')); g = f.get('geometry') or {}; q = pt_of(g)
+            if not q or str(p.get('state') or 'VIC').upper() not in ('VIC', 'VICTORIA', '2') or re.search(r'clos|remov|demol|abandon', str(p.get('feature_status') or ''), re.I): n['Vicmap: elsewhere or closed'] += 1; continue
+            L.append([q[0], q[1], k, tidy_name(p.get('name_label') or p.get('name')), '', '']); got += 1
+    n['Vicmap'] = got
+    ly = WFS.layer('recweb_site'); fs = WFS.pages(ly, 'serial_no', None) if ly else None
+    for f in fs or []:
+        p = low_keys(f.get('properties')); q = pt_of(f.get('geometry'))
+        on = lambda *a: any(str(p.get(x) or '').strip().upper() in ('Y', 'YES', 'TRUE', '1') for x in a)
+        if not q or not (on('camping') or on('picnicing')): continue
+        st = str(p.get('clos_stat') or '').strip().lower(); shut = bool(st) and not re.search(r'open|^no|none|false', st)
+        fee = str(p.get('fee') or '').strip().lower()
+        L.append([q[0], q[1], 2 if on('camping') else 1, tidy_name(p.get('name')), 'B' if on('bbq_elec', 'bbq_gas', 'bbq_pit', 'bbq_wood') else '', 'Listed as closed' if shut else 'Fees apply' if fee and not re.match(r'no|none|free|\$?0|nil|n$', fee) else '']); n['state forest'] += 1
+    if fs is None: n['state forest: not to be had'] += 1
+    if raw_filter('rs.osm.pbf', ['nw/highway=rest_area', 'nw/tourism=camp_site,picnic_site']):
+        R = RestOsm(); R.apply_file('rs.osm.pbf', locations=True); os.remove('rs.osm.pbf')
+        L += R.p; n['OpenStreetMap'] = len(R.p)
+    was = (old_json('c/rs.json') or {}).get('p') or []
+    if len(was) > 30 and got < 0.3 * len(was):                  # the state's list couldn't be had: last time's
+        L += [list(q) + ['', ''][:6 - len(q)] for q in was]; n['kept from last time'] = len(was)
+    # one entry per place: the same kind within 300 m, or 1.2 km when the names agree
+    key = lambda s: re.sub(r'\b(rest area|camp(ing)?( ?ground| ?site| ?area)?|picnic( area| ground)?|reserve|the)\b|[^a-z0-9]', '', s.lower())
+    G, out = Near200(), []
+    for r in sorted(L, key=lambda r: (not r[3], -len(r[3]))):
+        same = None
+        for d, a, o, i in G.find(r[0], r[1], 1200):
+            q = out[i]
+            if q[2] != r[2] and not (r[3] and key(r[3]) and key(q[3]) == key(r[3])): continue
+            if d < 300 and (not r[3] or not key(r[3]) or key(q[3]) in key(r[3]) or key(r[3]) in key(q[3]) or d < 90) or key(r[3]) and key(q[3]) == key(r[3]): same = q; break
+        if same:
+            same[4] = ''.join(c for c in 'TWSBHD' if c in same[4] + r[4]); same[5] = same[5] or r[5]; same[2] = min(same[2], r[2]) if 0 in (same[2], r[2]) else max(same[2], r[2]); n['the same place twice'] += 1; continue
+        G.add(r[0], r[1], len(out)); out.append(list(r))
+    word = ('Rest area', 'Picnic area', 'Camp ground')
+    for r in out:
+        la, lo, k = r[0], r[1], r[2]; near = seg_near(la, lo, 400)
+        if not near and not suburb_at(la, lo): n['outside Victoria'] += 1; continue
+        road = WAYS[near[4]][0] if near else ''
+        nm = r[3] or (word[k] + (', ' + road if road else ''))
+        if k == 0 and not re.search(r'rest', nm, re.I): nm += ' Rest Area'
+        RS.append([round(la, 5), round(lo, 5), k, nm, r[4], r[5]])
+        REST_POI.append((nm[:70], ('Rest area', 'Picnic area', 'Camping')[k], la, lo, '', '', None))
+    RS.sort(key=lambda r: (r[0], r[1])); c = collections.Counter(r[2] for r in RS)
+    src_say('Rest stops: %d rest areas, %d picnic areas, %d camp grounds in %.0f s. %s' % (c[0], c[1], c[2], time.time() - t0, ', '.join('%s %d' % x for x in n.items())))
+try:
+    rest_stops()
+except Exception as e:
+    import traceback; traceback.print_exc()
+    src_say('Rest stops failed (the rest is unaffected):', repr(e)); RS[:] = (old_json('c/rs.json') or {}).get('p') or []; REST_POI[:] = [(r[3][:70], ('Rest area', 'Picnic area', 'Camping')[r[2]], r[0], r[1], '', '', None) for r in RS]
+# ==== 1.54 rest stops end ====
+
 places_out = shapes_out = None
 if POIS and os.path.exists(POIS):
     try:
         t0 = time.time()
         PO = Pois(); PO.apply_file(POIS, locations=True)
+        if REST_POI:        # 1.54: the rest stop list has OpenStreetMap's picnic areas and camp grounds in it already
+            RG = Near200()
+            for q in REST_POI: RG.add(q[2], q[3], 1)
+            PO.out = [q for q in PO.out if q[1] not in ('Picnic area', 'Camping') or not RG.find(q[2], q[3], 320)] + REST_POI
         sub = [(la, lo, nm) for k in cells.values() for la, lo, nm in k['p']]
         subs, sgrid = [], {}
         for la, lo, nm in sub:
@@ -3156,14 +3415,6 @@ except Exception as e:
     print('last month\'s car parks kept in', old, 'squares', flush=True)
 
 # ==== 1.51: gates, level crossings, roundabouts, bump signs, emergency markers, house numbers, and what only AR uses (lanes, hills, low bridges) ====
-KEPT = {}               # last month's copies, read before the data folder is cleared
-def old_json(name):
-    try:
-        with open(os.path.join(OUT, name), encoding='utf-8') as f:
-            return json.load(f)
-    except Exception:
-        return None
-_off = old_json('official.json') or {}
 def on_road(la, lo, r, name=None):
     q = name and seg_near(la, lo, r, name) or None
     return q or seg_near(la, lo, r)
@@ -3243,13 +3494,6 @@ class GateNodes(osmium.SimpleHandler):
             self.g.append((n.location.lat, n.location.lon, 0 if 'gate' in b else 1))
         if n.tags.get('highway') == 'mini_roundabout':
             self.mini.append((n.location.lat, n.location.lon))
-def raw_filter(out, keys):
-    raw = os.environ.get('RAWOSM', 'src.osm.pbf')
-    if not os.path.exists(raw):
-        return False
-    import subprocess
-    subprocess.run(['osmium', 'tags-filter', raw] + keys + ['-o', out, '--overwrite'], check=True)
-    return True
 def add_infra():
     t0, n = time.time(), collections.Counter()
     GN, RL = GateNodes(), Rails()
@@ -3324,88 +3568,6 @@ def add_infra():
     src_say('Gates on roads: %d. ' % ng + ', '.join('%s %d' % x for x in n.most_common()) + '. Vicmap had: ' + ', '.join('%s %d' % x for x in kinds.most_common()) + '. %.0f s' % (time.time() - t0))
 
 # ---- Speed hump signs: seen in Mapillary's street photos (CC BY-SA 4.0), and any mapped in OpenStreetMap ----
-def mvt_points(d, want):
-    """The points of a vector map tile: [(x 0-1, y 0-1, fields)]. Just enough of the format for signs."""
-    def rd(b):          # one message: field number -> values
-        i, out = 0, []
-        def vi():
-            nonlocal i
-            r = s = 0
-            while True:
-                c = b[i]; i += 1; r |= (c & 127) << s; s += 7
-                if c < 128: return r
-        while i < len(b):
-            t = vi(); w = t & 7
-            if w == 0: v = vi()
-            elif w == 2: l = vi(); v = b[i:i + l]; i += l
-            elif w == 1: v = b[i:i + 8]; i += 8
-            elif w == 5: v = b[i:i + 4]; i += 4
-            else: return out
-            out.append((t >> 3, v))
-        return out
-    def ints(b):
-        i, o = 0, []
-        while i < len(b):
-            r = s = 0
-            while True:
-                c = b[i]; i += 1; r |= (c & 127) << s; s += 7
-                if c < 128: break
-            o.append(r)
-        return o
-    out = []
-    for fn, lay in rd(d):
-        if fn != 3: continue
-        keys, vals, feats, ext = [], [], [], 4096
-        for k, v in rd(lay):
-            if k == 3: keys.append(v.decode('utf-8', 'replace'))
-            elif k == 4:
-                x = rd(v); vals.append(x and (x[0][1].decode('utf-8', 'replace') if isinstance(x[0][1], bytes) and x[0][0] == 1 else x[0][1]))
-            elif k == 2: feats.append(v)
-            elif k == 5: ext = v
-        for f in feats:
-            tg = geo = None; ty = 0
-            for k, v in rd(f):
-                if k == 2: tg = ints(v)
-                elif k == 4: geo = ints(v)
-                elif k == 3: ty = v
-            if ty != 1 or not geo or not tg: continue
-            p = {keys[tg[i]]: vals[tg[i + 1]] for i in range(0, len(tg) - 1, 2) if tg[i] < len(keys) and tg[i + 1] < len(vals)}
-            if not want(p): continue
-            z = lambda v: (v >> 1) ^ -(v & 1)
-            if len(geo) >= 3: out.append((z(geo[1]) / ext, z(geo[2]) / ext, p))
-    return out
-HUMP = re.compile(r'bump|hump', re.I)
-def hump_signs():
-    """[[lat, lon], ...] of road hump signs in Mapillary, or None if they couldn't be had."""
-    tok = (os.environ.get('MAPILLARY_TOKEN') or '').strip()
-    if not tok:
-        src_say('Bump signs in street photos: no MAPILLARY_TOKEN set, so ' + ('last time\'s are used' if _off.get('humps') else 'none'))
-        return None
-    from concurrent.futures import ThreadPoolExecutor
-    cnt = collections.Counter()
-    for W in WAYS:
-        f = W[4]
-        for i in range(0, len(f), 2):
-            n = 16384; cnt[(int((f[i + 1] + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(f[i]))) / math.pi) / 2 * n))] += 1
-    T = [t for t, _ in cnt.most_common(46000)]      # 50,000 a day are allowed
-    t0, lim, out, st, vals = time.time(), int(os.environ.get('PHOTO_LIMIT_S') or 2400), [], collections.Counter(), collections.Counter()
-    def one(t):
-        if st['fail'] > 60 and st['fail'] > st['ok'] or time.time() - t0 > lim:
-            st['skipped'] += 1; return
-        d = net_get('https://tiles.mapillary.com/maps/vtp/mly_map_feature_traffic_sign/2/14/%d/%d?access_token=%s' % (t[0], t[1], tok), tries=3, wait=4, timeout=30, quiet=True, none404=True)
-        if d is None: st['fail'] += 1; return
-        st['ok'] += 1
-        try:
-            for x, y, p in mvt_points(d, lambda p: HUMP.search(str(p.get('value') or ''))):
-                n = 16384; lo = (t[0] + x) / n * 360 - 180; la = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (t[1] + y) / n))))
-                vals[p.get('value')] += 1; out.append((round(la, 5), round(lo, 5)))
-        except Exception:
-            st['unreadable'] += 1
-    with ThreadPoolExecutor(16) as ex: list(ex.map(one, T))
-    src_say('Bump signs in street photos: %d in %d map pieces (%s), %.0f s. %s' % (len(out), len(T), ', '.join('%s %d' % x for x in st.items()), time.time() - t0, ', '.join('%s %d' % x for x in vals.most_common(8))) + (' (%s)' % NET_WHY[0] if st['fail'] else ''))
-    if st['ok'] > 0.97 * len(T): return [list(p) for p in sorted(set(out))]
-    old = [tuple(p) for p in _off.get('humps') or []]            # not all of it could be read: what there is, with last time's
-    return [list(p) for p in sorted(set(out) | set(old))] if st['ok'] else None
 def mga(e, n, zone=55):    # a survey map position (metres east and north) as latitude and longitude
     a, f, k0 = 6378137.0, 1 / 298.257222101, 0.9996; e2 = f * (2 - f); ep = e2 / (1 - e2); e1 = (1 - math.sqrt(1 - e2)) / (1 + math.sqrt(1 - e2))
     m = (n - 1e7) / k0; mu = m / (a * (1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256))
@@ -3476,13 +3638,8 @@ class HumpTags(osmium.SimpleHandler):
             self.p.append((n.location.lat, n.location.lon))
 def add_humps():
     global nbump
-    # The photos hardly change from week to week and take 25 minutes to read: a list under 20 days old is used again
-    was = _off.get('humps_at') or (old_json('meta.json') or {}).get('version') or 0; H = None
-    if _off.get('humps') and time.time() - was < 20 * 86400:
-        H = _off['humps']; OFFICIAL['humps_at'] = was; src_say('Bump signs in street photos: last time\'s %d used again, %.0f days old' % (len(H), (time.time() - was) / 86400))
-    else:
-        H = hump_signs(); OFFICIAL['humps_at'] = int(time.time()) if H is not None else was
-    if H is None: H = _off.get('humps') or []
+    H = [list(q) for q in PH.get('hump') or _off.get('humps') or []]
+    OFFICIAL['photo'] = {k: pzip(v) for k, v in PH.items()} or _off.get('photo') or {}; OFFICIAL['photo_at'] = PHAT[0]
     OFFICIAL['humps'] = H
     HT = HumpTags()
     if raw_filter('hz.osm.pbf', ['n/hazard', 'n/traffic_sign']):
@@ -3713,14 +3870,36 @@ def add_bridges():
     src_say('Low bridges: %d of %d placed. ' % (len(LOWB), len(rows)) + ', '.join('%s %d' % x for x in n.most_common()))
 LANEG = [{}]            # the official lane counts as lines on a grid
 LANEK = {0: 0, 1: 0}    # what to divide them by, for a two-way road and a one-way one (0: not used)
+AUSL = {}               # 1.54: the road survey's lanes: 0 both ways together, 1 one side of a divided road
 def lane_list():
+    try:
+        L = ausrap()
+    except Exception as e:
+        import traceback; traceback.print_exc(); L = None; src_say('Road survey (AusRAP) couldn\'t be read:', repr(e))
+    if L:
+        for ow in (0, 1):
+            with open('lanes.tsv', 'w') as f:
+                for both, v, g in L:
+                    if both != ow: f.write('%d\t%s\n' % (v, ','.join('%.5f' % x for x in g)))
+            AUSL[ow] = off_load('lanes.tsv'); os.remove('lanes.tsv')
+        T = {0: collections.Counter(), 1: collections.Counter()}     # does it agree with the roads whose lanes OpenStreetMap knows?
+        for W in WAYS:
+            e = extra_of(W[4]) if len(W[4]) >= 4 else None
+            if e and e[1] and sum(T[e[2]].values()) < 8000:
+                v, sh, cov, _ = off_vote(AUSL[e[2]], W[4], 14)
+                if v and sh >= 0.6 and cov >= 0.4: T[e[2]]['same' if v == e[1] else 'more' if v > e[1] else 'fewer'] += 1
+        for ow in (0, 1):
+            n = sum(T[ow].values())
+            if n >= 40 and T[ow]['same'] < 0.5 * n: AUSL[ow] = {}
+        src_say('Road survey against OpenStreetMap, two-way: %s, one-way: %s. Used: two-way %s, one-way %s' % (dict(T[0]), dict(T[1]), bool(AUSL[0]), bool(AUSL[1])))
+        if AUSL[0] or AUSL[1]: return
     rows, src = None, os.environ.get('LANES_JSON')
     if src:
         with open(src) as f: rows = [(x.get('attributes') or {}, x.get('geometry')) for x in json.load(f)['features']]
     else:
         rows = arc_ids('https://services2.arcgis.com/18ajPSI0b3ppsmMt/arcgis/rest/services/Road_Width_and_Number_of_Lanes/FeatureServer/0', 1500)
         for u in () if rows else ('https://opendata.arcgis.com/api/v3/datasets/24ccad5c745e4addabfcfb32c400ee83_0/downloads/data?format=geojson&spatialRefId=4326', 'https://opendata.arcgis.com/datasets/24ccad5c745e4addabfcfb32c400ee83_0.geojson'):
-            d = net_json(u, tries=4, wait=30, timeout=300); fs = (d or {}).get('features')
+            d = net_json(u, tries=2, wait=10, timeout=300); fs = (d or {}).get('features')
             if not fs: src_say('  Lane counts: %s: %s' % (u[:90], NET_WHY[0] or str(d)[:120])); continue
             def esri(g): return {'paths': [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']} if g and g.get('coordinates') and 'Line' in g['type'] else None
             rows = [(f.get('properties') or {}, esri(f.get('geometry'))) for f in fs]; break
@@ -3766,6 +3945,9 @@ def lanes_of(flat, cls, name, ow):
     e = extra_of(flat)
     if e and e[1]: return e[1], e[2]
     ow = e[2] if e else ow
+    if AUSL.get(ow) and cls:
+        v, sh, cov, _ = off_vote(AUSL[ow], flat, 14)
+        if v and sh >= 0.6 and cov >= 0.4: return v, ow
     if LANEG[0] and cls and LANEK[ow]:
         v, sh, cov, _ = off_vote(LANEG[0], flat, 14)
         if v and sh >= 0.6 and cov >= 0.4:
@@ -3790,6 +3972,7 @@ def height_enc(h):      # half-metre steps; None -> ''
     for x in v[1:]:
         d = max(-44, min(44, x - cur)); cur += d; s.append(d + 45)
     return ''.join(chr(c + 35 if c + 35 < 92 else c + 36) for c in s)
+HSRC = [0]
 def road_heights(flats, level):
     """The height of the ground every 50 m along each line, smoothed. level: lines on a bridge or in a tunnel, straight between their ends."""
     if os.environ.get('NO_HILLS') == '1': return None
@@ -3814,8 +3997,16 @@ def road_heights(flats, level):
             t = (u - P[j - 1]) / ((P[j] - P[j - 1]) or 1)
             LA.append(f[2 * j - 2] + (f[2 * j] - f[2 * j - 2]) * t); LO.append(f[2 * j - 1] + (f[2 * j + 1] - f[2 * j - 1]) * t)
     LA, LO = np.array(LA), np.array(LO); H = np.full(len(LA), np.nan)
+    try:
+        G_ = ground(np, LA, LO) if len(LA) else None
+    except Exception as e:
+        import traceback; traceback.print_exc(); G_ = None; src_say('Hills: the bare ground heights failed:', repr(e))
+    if G_ is not None: H = G_; HSRC[0] = 2 if np.isnan(H).mean() < 0.02 else 0
+    if len(LA) and not np.isnan(H).any():
+        return heights_out(np, H, cnt, level)
     ty, tx = np.floor(LA).astype(int), np.floor(LO).astype(int); got = miss = 0
-    for y, x in sorted(set(zip(ty.tolist(), tx.tolist()))):
+    todo_ = np.isnan(H)
+    for y, x in sorted(set(zip(ty[todo_].tolist(), tx[todo_].tolist()))):
         nm = '%s%02d%s%03d' % ('S' if y < 0 else 'N', abs(y), 'E' if x >= 0 else 'W', abs(x))
         d = net_get('https://s3.amazonaws.com/elevation-tiles-prod/skadi/%s/%s.hgt.gz' % (nm[:3], nm), timeout=300)
         try:
@@ -3831,12 +4022,14 @@ def road_heights(flats, level):
         for ax in (0, 1):
             p = np.pad(g, [(r, r) if a == ax else (0, 0) for a in (0, 1)], mode='edge')
             g = sum(k[i] * np.take(p, np.arange(N) + i, axis=ax) for i in range(len(k)))
-        m = np.where((ty == y) & (tx == x))[0]
+        m = np.where((ty == y) & (tx == x) & todo_)[0]
         v = (y + 1 - LA[m]) * (N - 1); u = (LO[m] - x) * (N - 1); iy = np.clip(v.astype(int), 0, N - 2); ix = np.clip(u.astype(int), 0, N - 2); fy, fx = v - iy, u - ix
         H[m] = g[iy, ix] * (1 - fy) * (1 - fx) + g[iy, ix + 1] * (1 - fy) * fx + g[iy + 1, ix] * fy * (1 - fx) + g[iy + 1, ix + 1] * fy * fx
         del g
     src_say('Hills: %d map squares read, %d missing. %d heights along %d roads' % (got, miss, len(H), len(flats)))
-    if not got: return None
+    if not got and np.isnan(H).all(): return None
+    return heights_out(np, H, cnt, level)
+def heights_out(np, H, cnt, level):
     out, a = [], 0
     for i, n in enumerate(cnt):
         h = H[a:a + n]; a += n
@@ -3844,6 +4037,487 @@ def road_heights(flats, level):
         if i in level: h = h[0] + (h[-1] - h[0]) * np.linspace(0, 1, n)
         out.append(height_enc(h.tolist()))
     return out
+# ==== 1.54: Stop and Give Way signs from street photos and the City of Melbourne's list, and everything the camera-off AR view stands on ====
+def need(*mods):        # Python packages this part uses, fetched the first time
+    import importlib, subprocess
+    names = {'PIL': 'pillow'}; miss = []
+    for m in mods:
+        try:
+            importlib.import_module(m)
+        except ImportError:
+            miss.append(names.get(m, m))
+    if miss and os.environ.get('NO_PIP') != '1':
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q'] + miss + (['--break-system-packages'] if sys.version_info >= (3, 11) else []), check=False)
+        importlib.invalidate_caches()
+    return [importlib.import_module(m) for m in mods]
+COM = 'https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/%s/exports/geojson'
+def com_list(name):     # one of the City of Melbourne's lists (CC BY 4.0), whole
+    d = net_json(COM % name, tries=3, wait=20, timeout=600); fs = (d or {}).get('features')
+    if fs is None: src_say('City of Melbourne, %s: not to be had (%s)' % (name, NET_WHY[0]))
+    return fs
+def sign_legs(la, lo, r=30):
+    """The ways into the junctions near a sign: [(metres to its side, metres back from the junction, lat, lon, way)], only those that would have the sign on their left."""
+    kx = 111320 * math.cos(math.radians(la)); skip, R = set(), []
+    for _ in range(7):
+        q = seg_near(la, lo, r, None, skip)
+        if not q: break
+        skip.add(q[4]); R.append(q[4])
+    if len(R) < 2: return []
+    own = {}            # where these roads meet near here: shared points, and the ends of roads that stop on another one's line
+    for w in R:
+        f = WAYS[w][4]
+        for i in range(0, len(f), 2):
+            if abs(f[i] - la) * 111320 < 45 and abs(f[i + 1] - lo) * kx < 45: own.setdefault((f[i], f[i + 1]), []).append((w, i in (0, len(f) - 2)))
+    out, done = [], []
+    for J, L in own.items():
+        if len({road_key(WAYS[w][0]) or w for w, _ in L}) < 2 and not any(e for _, e in L): continue
+        if any(abs(J[0] - q[0]) * 111320 < 2 and abs(J[1] - q[1]) * kx < 2 for q in done): continue
+        G = []          # each way out of the junction, as metres east and north of it
+        for w in R:
+            f = WAYS[w][4]; best = None
+            for i in range(2, len(f) - 1, 2):
+                ax, ay, dx, dy = (f[i - 1] - J[1]) * kx, (f[i - 2] - J[0]) * 111320, (f[i + 1] - f[i - 1]) * kx, (f[i] - f[i - 2]) * 111320; l2 = dx * dx + dy * dy
+                u = max(0.0, min(1.0, -(ax * dx + ay * dy) / l2)) if l2 else 0.0; d = math.hypot(ax + u * dx, ay + u * dy)
+                if d <= 2.5 and (best is None or d < best[0]): best = (d, i)
+            if not best: continue
+            for s, j in ((-2, best[1] - 2), (2, best[1])): G.append((w, [((f[t + 1] - J[1]) * kx, (f[t] - J[0]) * 111320) for t in range(j, -1 if s < 0 else len(f), s)][:12]))
+        if len({road_key(WAYS[w][0]) or w for w, _ in G}) < 2: continue
+        done.append(J)
+        for w, P in G:
+            x0, y0, back = 0.0, 0.0, 0.0            # out along this road from the junction, up to 32 m
+            for x1, y1 in P:
+                m = math.hypot(x1 - x0, y1 - y0)
+                if m > 0.5:
+                    ux, uy = (x1 - x0) / m, (y1 - y0) / m; px, py = (lo - J[1]) * kx - x0, (la - J[0]) * 111320 - y0
+                    al = px * ux + py * uy; side = px * uy - py * ux        # driving in towards the junction, it's this far to your left
+                    if -1 <= al <= m and 1.2 <= side <= 15 and 2 <= back + al <= 30:
+                        a_ = max(0.0, min(m, max(4.0, back + al) - back))
+                        out.append((side, back + al, J[0] + (y0 + uy * a_) / 111320, J[1] + (x0 + ux * a_) / kx, w, J))
+                back += m; x0, y0 = x1, y1
+                if back > 32: break
+    return out
+def way_rank(w):
+    W = WAYS[w]
+    return 3 + B.lines[W[3]][0] if W[2] == 'l' else {1: 2, 0: 1, 2: 0}.get(B.minor[W[3]][2], 1)
+def add_stops():
+    n, C = collections.Counter(), []
+    for kd, k in ((0, 'stop'), (1, 'give')): C += [(la, lo, kd, 'photos') for la, lo in PH.get(k, ())]
+    fs = com_list('sign-panels-non-parking'); seen = collections.Counter()
+    for f in fs or []:
+        t = ' '.join(str(v) for v in (f.get('properties') or {}).values() if v not in (None, '') and not isinstance(v, (dict, list))).upper(); q = pt_of(f.get('geometry')) or any_place(t)
+        kd = 1 if re.search(r'\bGIVE ?WAY\b', t) and not re.search(r'GIVE ?WAY TO (PED|BUS|TRAM|BIC|CYC|HORSE)', t) else 0 if re.search(r'\bSTOP\b', t) and not re.search(r'(BUS|TRAM|TAXI|COACH) ?STOP|STOP (HERE|ON|AT|SMOK|&|AND)|NO STOP|STOPPING|STOP (NO|NUMBER)|SCHOOL|CHILDREN', t) else None
+        if kd is None or not q: continue
+        seen[('Stop', 'Give way')[kd]] += 1; C.append((q[0], q[1], kd, 'City of Melbourne'))
+    if fs:
+        src_say('City of Melbourne signs: %d in the list, %s' % (len(fs), ', '.join('%s %d' % x for x in seen.items())))
+        ds = collections.Counter()
+        for f in fs:
+            for k, v in (f.get('properties') or {}).items():
+                if re.search(r'desc|type|text|name', k, re.I) and isinstance(v, str): ds[v[:40]] += 1
+        SRC_REPORT.append('  the commonest: ' + '; '.join('%s %d' % x for x in ds.most_common(40)))
+    if fs is not None: OFFICIAL['com_signs'] = [[round(a, 5), round(o, 5), k] for a, o, k, w in C if w != 'photos']
+    else: C += [(a, o, k, 'City of Melbourne') for a, o, k in _off.get('com_signs') or ()]; OFFICIAL['com_signs'] = _off.get('com_signs') or []
+    have, RB, LX = Near200(), Near200(), Near200()
+    for c in cells.values():
+        for s in c['k']: have.add(s[0], s[1], s[2])
+        for s in c['r']: RB.add(s[0], s[1], 1)
+        for s in c['l']: LX.add(s[0], s[1], 1)
+    LT = Near200()
+    for c in cells.values():
+        for s in c['t']: LT.add(s[0], s[1], 1)
+    for la, lo, kd, who in C:
+        if RB.find(la, lo, 40): n[who + ' at a roundabout'] += 1; continue
+        if LX.find(la, lo, 30):
+            q = seg_near(la, lo, 14)
+            if not q or kd: n[who + ' not at a junction'] += 1; continue
+            p = (q[1], q[2])
+        else:
+            L = sign_legs(la, lo)
+            if not L: n[who + ' not at a junction'] += 1; continue
+            s = min(L, key=lambda q: (q[0], q[1])); top = max(way_rank(q[4]) for q in L)
+            if way_rank(s[4]) > min(way_rank(q[4]) for q in L) + 1 or way_rank(s[4]) >= 5: n[who + ' on the bigger road, left out'] += 1; continue   # it's for the road that joins it
+            p = (s[2], s[3])
+        near = have.find(p[0], p[1], 22)
+        if near: n[who + ' already there'] += 1; continue
+        if kd == 1 and LT.find(p[0], p[1], 45): n[who + ' at lights'] += 1; continue            # a give way sign on a slip lane at lights
+        k = cell(*p)
+        if k in cells: have.add(p[0], p[1], kd); cells[k]['k'].append([round(p[0], 5), round(p[1], 5), kd]); n[who + ' added'] += 1
+    src_say('Stop and give way signs now %d. ' % sum(len(c['k']) for c in cells.values()) + ', '.join('%s %d' % x for x in n.most_common()))
+    # three or more signal heads together where no list has lights: not added, only written down to be looked at
+    S, odd = Near200(), []
+    for la, lo in PH.get('signal', ()): S.add(la, lo, 1)
+    used = set()
+    for la, lo in PH.get('signal', ()):
+        if (la, lo) in used: continue
+        g = S.find(la, lo, 40)
+        if len(g) >= 3:
+            used.update((q[1], q[2]) for q in g)
+            if not LT.find(la, lo, 110) and seg_near(la, lo, 25): odd.append((la, lo, len(g)))
+    if odd: lights_report.append('Photos show signals no list has (not added): ' + '; '.join('%.5f,%.5f (%d)' % q for q in odd[:300]))
+
+# ---- What the camera-off AR view stands on: buildings, trees, street lights, sign gantries, painted arrows, medians and tram tracks ----
+FN = 40                 # 40 squares to a degree: about 2.2 x 2.8 km each
+WHAS, WT = {}, {}       # square -> which of its 16 small squares have a file; small square -> its text
+def fkey(la, lo): return int(math.floor((lo + 180) * FN + 1e-9)), int(math.floor((la + 90) * FN + 1e-9))
+class RoadNear:
+    """How far every 11 m square is from a road, in rings of 11 m, worked out a big square at a time."""
+    DY, DX, NY, NX, P = 0.0001, 0.000125, 1000, 800, 12
+    def __init__(self, np):
+        self.np = np; P, S = [], []
+        for W in WAYS:
+            f = W[4]; S.append(len(f) // 2); P.extend(f[:len(f) // 2 * 2])
+        p = np.array(P, dtype=np.float64).reshape(-1, 2); del P
+        end = np.cumsum(np.array(S)) - 1; ok = np.ones(len(p), bool); ok[end] = False; i = np.nonzero(ok)[0]
+        out = [np.unique(self.code(p[:, 0], p[:, 1]))]
+        for s in range(0, len(i), 400000):
+            a, b = p[i[s:s + 400000]], p[i[s:s + 400000] + 1]; L = np.hypot((b[:, 0] - a[:, 0]) * 111320, (b[:, 1] - a[:, 1]) * 88000); n = np.clip(np.ceil(L / 9).astype(int), 1, 4000)
+            r = np.repeat(np.arange(len(a)), n); t = (np.arange(len(r)) - np.repeat(np.cumsum(n) - n, n)) / n[r]
+            out.append(np.unique(self.code(a[r, 0] + (b[r, 0] - a[r, 0]) * t, a[r, 1] + (b[r, 1] - a[r, 1]) * t)))
+        c = np.unique(np.concatenate(out)); gy, gx = c // 4000000, c % 4000000
+        k = (gy // self.NY) * 10000 + gx // self.NX; o = np.argsort(k, kind='stable'); self.gy, self.gx, k = gy[o], gx[o], k[o]
+        u, at = np.unique(k, return_index=True); at = list(at) + [len(k)]; self.at = {int(x): (at[j], at[j + 1]) for j, x in enumerate(u)}; self.C = {}
+    def code(self, la, lo):
+        np = self.np
+        return np.floor((la + 90) / self.DY).astype(np.int64) * 4000000 + np.floor((lo + 180) / self.DX).astype(np.int64)
+    def sq(self, y, x):
+        k = y * 10000 + x
+        if k in self.C: return self.C[k]
+        np, P = self.np, self.P
+        m = np.zeros((self.NY + 2 * P, self.NX + 2 * P), bool)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                r = self.at.get(k + dy * 10000 + dx)
+                if not r: continue
+                a, b = self.gy[r[0]:r[1]] - y * self.NY + P, self.gx[r[0]:r[1]] - x * self.NX + P
+                q = (a >= 0) & (a < m.shape[0]) & (b >= 0) & (b < m.shape[1]); m[a[q], b[q]] = True
+        d = np.full(m.shape, 99, np.uint8)
+        if m.any():
+            d[m] = 0
+            for r in range(1, P + 1):
+                h = m.copy(); h[:, 1:] |= m[:, :-1]; h[:, :-1] |= m[:, 1:]; v = h.copy(); v[1:] |= h[:-1]; v[:-1] |= h[1:]
+                d[v & ~m] = r; m = v
+        if len(self.C) > 160: self.C.pop(next(iter(self.C)))
+        self.C[k] = d = d[P:-P, P:-P].copy(); return d
+    def rings(self, la, lo):
+        np = self.np; c = self.code(la, lo); gy, gx = c // 4000000, c % 4000000; k = (gy // self.NY) * 10000 + gx // self.NX; out = np.full(len(k), 99, np.uint8)
+        for u in np.unique(k):
+            m = np.nonzero(k == u)[0]; d = self.sq(int(u) // 10000, int(u) % 10000); out[m] = d[gy[m] % self.NY, gx[m] % self.NX]
+        return out
+def let(np, v):         # 0 to 89 as one letter each; never a quote or a backslash
+    v = np.clip(v, 0, 89).astype(np.uint8) + 35
+    return v + (v >= 92)
+def place2(np, la, lo):     # which small square, and where in it: two letters down, two across, about half a metre apart
+    fy, fx = np.floor((la + 90) * FN + 1e-9).astype(np.int64), np.floor((lo + 180) * FN + 1e-9).astype(np.int64)
+    y, x = np.clip(np.round((la + 90 - fy / FN) / 5e-6).astype(int), 0, 5000), np.clip(np.round((lo + 180 - fx / FN) / 5e-6).astype(int), 0, 5000)
+    return fx * 100000 + fy, [let(np, y // 90), let(np, y % 90), let(np, x // 90), let(np, x % 90)]
+def pack2(np, K, M):    # {small square: letters}
+    if not len(K): return {}
+    o = np.lexsort(tuple(M[:, i] for i in range(M.shape[1] - 1, -1, -1)) + (K,)); K, M = K[o], M[o]; u, at = np.unique(K, return_index=True); at = list(at) + [len(K)]
+    return {(int(k) // 100000, int(k) % 100000): M[at[i]:at[i + 1]].tobytes().decode('ascii') for i, k in enumerate(u)}
+VICB = ((140.95, -38.95, 144.0, -33.95), (144.0, -39.2, 147.9, -35.7), (147.9, -38.4, 150.05, -36.05))     # Victoria in three pieces, without Canberra
+def ov_batches():       # buildings from Overture Maps (ODbL): OpenStreetMap's with those found on aerial photos
+    src = os.environ.get('OVERTURE_TEST')
+    if src:
+        import pyarrow.parquet as pq
+        for b in pq.ParquetFile(src).iter_batches(20000): yield b
+        return
+    need('pyarrow', 'overturemaps')
+    from overturemaps import core
+    rel = core.get_latest_release(); SRC_REPORT.append('  Overture release ' + str(rel))
+    for bb in VICB:
+        rd = core.record_batch_reader('building', bb, rel)
+        if rd is None: raise RuntimeError('no reader')
+        for b in rd: yield b
+def town_buildings(np, sh):
+    """The City of Melbourne's own outlines with measured heights: towers and what they stand on are separate."""
+    fs = com_list('2023-building-footprints'); G, H = [], []
+    for f in fs or []:
+        p = low_keys(f.get('properties'))
+        try:
+            h = float(p.get('structure_extrusion') or 0)
+        except (TypeError, ValueError):
+            continue
+        if h < 2.2 or not f.get('geometry') or re.search(r'bridge|jetty|toilet|tram', str(p.get('footprint_type') or ''), re.I): continue
+        try:
+            g = sh.geometry.shape(f['geometry'])
+        except Exception:
+            continue
+        for q in getattr(g, 'geoms', [g]):
+            if q.geom_type == 'Polygon' and not q.is_empty: G.append(q); H.append(min(330.0, h))
+    if fs: src_say('City of Melbourne buildings: %d outlines, %d parts with a height, the tallest %.0f m' % (len(fs), len(G), max(H or [0])))
+    return G, H
+def buildings(np, RN):
+    sh, = need('shapely'); import shapely.geometry
+    t0, n, K, M, big = time.time(), collections.Counter(), [], [], {}
+    TG, TH = town_buildings(np, sh); tree = sh.STRtree(TG) if TG else None
+    def shapes(g, h, own=None):
+        """Outlines in degrees with their heights -> simple boxes, or outlines where a box won't do."""
+        c, ix = sh.get_coordinates(g, return_index=True); m = sh.get_coordinates(sh.centroid(g)); kx = 111320 * np.cos(np.radians(m[:, 1]))
+        q = np.empty_like(c); q[:, 0] = (c[:, 0] - m[ix, 0]) * kx[ix]; q[:, 1] = (c[:, 1] - m[ix, 1]) * 111320; g = sh.set_coordinates(g.copy(), q)
+        ar = sh.area(g); rg = RN.rings(m[:, 1], m[:, 0]); ok = (ar >= 34) & ((rg <= 6) | (ar >= 700) & (rg <= 11)); n['in all'] += len(g); n['away from roads or tiny'] += int((~ok).sum())
+        g, m, h, ar, kx = g[ok], m[ok], h[ok], ar[ok], kx[ok]
+        if not len(g): return
+        r = sh.oriented_envelope(g); good = (sh.get_type_id(r) == 3) & (sh.get_num_coordinates(r) == 5); g, m, h, ar, kx, r = g[good], m[good], h[good], ar[good], kx[good], r[good]
+        if not len(g): return
+        e = sh.get_coordinates(r).reshape(-1, 5, 2); a, b = e[:, 1] - e[:, 0], e[:, 2] - e[:, 1]; la_, lb = np.hypot(a[:, 0], a[:, 1]), np.hypot(b[:, 0], b[:, 1]); mid = (e[:, 0] + e[:, 2]) / 2
+        sw = lb > la_; L, W_ = np.where(sw, lb, la_), np.where(sw, la_, lb); d = np.where(sw[:, None], b, a); ang = np.degrees(np.arctan2(d[:, 0], d[:, 1])) % 180
+        full = ar / np.maximum(1, L * W_); box = (L <= 44) & ((full > 0.66) | (ar < 300)) & (h < 40); k = np.sqrt(np.clip(full, 0.4, 1)); k = np.where(full > 0.9, 1, k)
+        if own is None:
+            i = np.nonzero(box)[0]
+            kk, P2 = place2(np, m[i, 1] + mid[i, 1] / 111320, m[i, 0] + mid[i, 0] / kx[i]); K.append(kk)
+            M.append(np.stack(P2 + [let(np, np.round(L[i] * k[i] * 2)), let(np, np.round(W_[i] * k[i] * 2)), let(np, np.round(ang[i] / 2) % 90), let(np, np.round(h[i] * 2))], 1)); n['boxes'] += len(i)
+        for j in np.nonzero(~box)[0] if own is None else range(len(g)):
+            s = sh.simplify(g[j], 1.0 if ar[j] < 4000 else 2.0); c = list(s.exterior.coords)[:-1]
+            if len(c) > 60: c = list(sh.simplify(g[j], 5).exterior.coords)[:-1]
+            if len(c) < 3: continue
+            pts = [(m[j, 1] + y / 111320, m[j, 0] + x / kx[j]) for x, y in c]
+            big.setdefault(fkey(m[j, 1], m[j, 0]), []).append([int(round(float(h[j]))), zenc(pts)]); n['outlines'] += 1
+    for b in ov_batches():
+        T = b.schema.names; bx = b.column(T.index('bbox')); col = lambda x: bx.field(x).to_numpy(zero_copy_only=False)
+        la, lo = (col('ymin') + col('ymax')) / 2, (col('xmin') + col('xmax')) / 2
+        keep = RN.rings(la.astype(float), lo.astype(float)) <= 12
+        if 'is_underground' in T: keep &= ~np.array([bool(v) for v in b.column(T.index('is_underground')).to_pylist()])
+        n['read'] += len(la); i = np.nonzero(keep)[0]
+        if not len(i): continue
+        import pyarrow as pa
+        t = b.take(pa.array(i)); num = lambda k: np.array([float(v or 0) for v in t.column(T.index(k)).to_pylist()]) if k in T else np.zeros(len(i))
+        h, fl = num('height'), num('num_floors'); h = np.where(h > 0, h, np.where(fl > 0, fl * 3.1 + 0.8, 0)); n['with a height'] += int((h > 0).sum())
+        gc = t.column(T.index('geometry')); gc = getattr(gc, 'storage', gc); g = sh.from_wkb(np.array(gc.to_pylist(), dtype=object), on_invalid='ignore'); ok = ~sh.is_missing(g); g, h = g[ok], h[ok]
+        ty = sh.get_type_id(g); mp = np.nonzero(ty == 6)[0]
+        for j in mp: g[j] = max(g[j].geoms, key=lambda q: q.area)
+        ok = sh.get_type_id(g) == 3; g, h = g[ok], h[ok]
+        if tree is not None and len(g):       # where the city has its own, measured ones
+            c = sh.centroid(g); hit = np.unique(tree.query(c, predicate='within')[0]); f = np.ones(len(g), bool); f[hit] = False; g, h = g[f], h[f]; n['the City of Melbourne has its own'] += len(hit)
+        if len(g): shapes(g, h)
+    if n['read'] < 1000: raise RuntimeError('only %d buildings came' % n['read'])
+    if TG: shapes(np.array(TG, dtype=object), np.array(TH), 1)
+    out = pack2(np, np.concatenate(K), np.concatenate(M)) if K else {}
+    src_say('AR buildings: %s, in %.0f s' % (', '.join('%s %d' % x for x in n.items()), time.time() - t0)); return out, big
+def trees(np, RN):
+    """Vicmap's urban trees (CC BY 4.0): Melbourne, Ballarat, Shepparton, Sale and Wangaratta."""
+    import urllib.parse
+    from concurrent.futures import ThreadPoolExecutor
+    U = 'https://services-ap1.arcgis.com/P744lA0wf4LlBZ84/ArcGIS/rest/services/Vicmap_Vegetation_Tree_Urban/FeatureServer/0/query?'; t0 = time.time()
+    ask = lambda **q: net_json(U + urllib.parse.urlencode(dict(q, f='json')), tries=5, wait=8, timeout=150)
+    top = ask(where='1=1', outFields='OBJECTID', returnGeometry='false', orderByFields='OBJECTID DESC', resultRecordCount=1) or {}; tot = (ask(where='1=1', returnCountOnly='true') or {}).get('count')
+    try:
+        mx = int(low_keys(top['features'][0]['attributes'])['objectid'])
+    except Exception:
+        raise RuntimeError('the layer answers %s' % (json.dumps(top)[:200] if top else NET_WHY[0]))
+    PG = 10000; st, K, M = collections.Counter(), [], []; lim = int(os.environ.get('TREE_LIMIT_S') or 4200)
+    import threading
+    lk = threading.Lock()
+    def one(lo_):
+        if time.time() - t0 > lim or st['failed'] > 40: st['not asked'] += 1; return
+        todo = [(lo_, lo_ + PG)]
+        while todo:
+            a, b = todo.pop(); d = ask(where='OBJECTID>=%d AND OBJECTID<%d' % (a, b), outFields='height_m,canopy_radius_m', returnGeometry='true', outSR=4326, geometryPrecision=6, resultRecordCount=b - a, maxRecordCountFactor=5)
+            if not d or 'features' not in d or d.get('exceededTransferLimit'):
+                if b - a > 1500: m = (a + b) // 2; todo += [(a, m), (m, b)]; continue
+                if not d or 'features' not in d: st['failed'] += 1; continue
+            R = []
+            for f in d['features']:
+                g, p = f.get('geometry') or {}, f.get('attributes') or {}
+                try:
+                    R.append((g['y'], g['x'], float(p.get('height_m') or 0), float(p.get('canopy_radius_m') or 0)))
+                except (KeyError, TypeError, ValueError):
+                    continue
+            if not R: continue
+            R = np.array(R, dtype=float)
+            with lk:
+                st['read'] += len(R); ok = (R[:, 2] >= 3) & (RN.rings(R[:, 0], R[:, 1]) <= 3); R = R[ok]; st['near a road'] += len(R)
+                if len(R): kk, P2 = place2(np, R[:, 0], R[:, 1]); K.append(kk); M.append(np.stack(P2 + [let(np, np.round(R[:, 2] * 2)), let(np, np.round(np.where(R[:, 3] > 0, R[:, 3], R[:, 2] * 0.33) * 5))], 1))
+    with ThreadPoolExecutor(6) as ex: list(ex.map(one, range(1, mx + 1, PG)))
+    src_say('AR trees: %s of %s, in %.0f s' % (', '.join('%s %d' % x for x in st.items()), tot, time.time() - t0))
+    if tot and st['read'] < 0.97 * tot: raise RuntimeError('only part of the list could be read')
+    if not K: return {}
+    K, M = np.concatenate(K), np.concatenate(M); low = 6
+    while len(K) > 4500000: low += 2; ok = M[:, 4] >= int(let(np, np.array([low]))[0]); K, M = K[ok], M[ok]; print('  trees from %.0f m up: %d' % (low / 2, len(K)), flush=True)
+    return pack2(np, K, M)
+class TurnLanes(osmium.SimpleHandler):      # the arrows painted in each lane, from OpenStreetMap
+    BIT = {'left': 1, 'slight_left': 1, 'sharp_left': 1, 'through': 2, 'right': 4, 'slight_right': 4, 'sharp_right': 4, 'reverse': 4}
+    def __init__(self):
+        super().__init__(); self.out = []
+    def way(self, w):
+        t = w.tags; ow = way_extra(t, t.get('highway'))[2]; bk = t.get('oneway') == '-1'
+        A = [(t.get('turn:lanes:forward') or (t.get('turn:lanes') if ow and not bk else None), 0), (t.get('turn:lanes:backward') or (t.get('turn:lanes') if bk else None), 1)]
+        if not (A[0][0] or A[1][0]): return
+        try:
+            P = [(n.lat, n.lon) for n in w.nodes]
+        except Exception:
+            return
+        if len(P) < 2: return
+        L = sum(hav(*P[i - 1], *P[i]) for i in range(1, len(P)))
+        for s, back in A:
+            if not s: continue
+            c = ''.join(str(sum({self.BIT.get(x.strip(), 0) for x in v.split(';')})) for v in s.split('|'))
+            if not 1 <= len(c) <= 9 or not c.strip('0') or L < 14: continue
+            Q = P[::-1] if back else P
+            self.out.append([round(Q[-1][0], 5), round(Q[-1][1], 5), int(round(brg(*Q[-2], *Q[-1]))) % 360, c, int(min(250, L))])
+def add_world():
+    if os.environ.get('NO_WORLD') == '1': return
+    np, = need('numpy'); t0 = time.time(); RN = RoadNear(np); print('  distance to roads ready in %.0f s' % (time.time() - t0), flush=True)
+    A = _off.get('w') or {}; now = int(time.time()); at = dict(A); old = {}
+    od = os.path.join(OUT, 'c', 'w')
+    if os.path.isdir(od):
+        for f in os.listdir(od):
+            d = old_json('c/w/' + f)
+            if d: old[tuple(int(v) for v in f[:-5].split('_'))] = d
+    R = {}              # small square -> {what: ...}
+    def put(k, what, v): R.setdefault(k, {})[what] = v
+    def keep(*what):    # last time's
+        c = 0
+        for k, d in old.items():
+            for x in what:
+                if x in d: put(k, x, d[x]); c += 1
+        return c
+    # buildings and trees change slowly and take a while to read: buildings every 80 days, trees every 170
+    for name, days, whats, fn in (('buildings', 80, ('b', 'B'), lambda: buildings(np, RN)), ('trees', 170, ('t',), lambda: (trees(np, RN),))):
+        if A.get(name) and now - A[name] < days * 86400 and any(whats[0] in d for d in old.values()):
+            keep(*whats); src_say('AR %s: last time\'s, %.0f days old' % (name, (now - A[name]) / 86400)); continue
+        try:
+            try:
+                got = fn()
+            except Exception as e:        # a dropped line half way: once more from the start
+                print('  AR %s: %s. Trying again' % (name, str(e)[:160]), flush=True); time.sleep(float(os.environ.get('RETRY_S') or 30)); got = fn()
+            for w_, D in zip(whats, got):
+                for k, v in D.items(): put(k, w_, v)
+            at[name] = now
+        except Exception as e:
+            import traceback; traceback.print_exc(); c = keep(*whats); src_say('AR %s: couldn\'t be had (%s), so %s' % (name, str(e)[:160], 'last time\'s stay' if c else 'none this month'))
+    n = collections.Counter()
+    # street lights and zebra crossings seen in photos
+    P = PH.get('lamp') or []
+    if P:
+        a = np.array(P, float); a = a[RN.rings(a[:, 0], a[:, 1]) <= 2]; n['street lights'] = len(a)
+        if len(a):
+            k, m = place2(np, a[:, 0], a[:, 1])
+            for q, s in pack2(np, k, np.stack(m, 1)).items(): put(q, 'l', s)
+    Z = Near200()
+    for la, lo in PH.get('zebra', ()):
+        q = seg_near(la, lo, 9)
+        if q and not Z.find(q[1], q[2], 14): Z.add(q[1], q[2], 1); R.setdefault(fkey(q[1], q[2]), {}).setdefault('z', []).append([round(q[1], 5), round(q[2], 5)]); n['zebra crossings'] += 1
+    # big road signs on posts or right across the road (CC BY 4.0)
+    d = net_json('https://opendata.transport.vic.gov.au/api/3/action/package_show?id=major-signs-and-gantries'); rows = None
+    for u in newest(d, ('csv',))[:2] + ['https://opendata.transport.vic.gov.au/dataset/4d5a947c-85a1-4239-9589-a423999bee13/resource/fd30f281-5dd8-43d7-a41e-eb0680f6abb0/download/major_signs_and_gantries.csv']:
+        b = net_get(u, timeout=120)
+        if b:
+            import csv, io
+            rows = [low_keys(r) for r in csv.DictReader(io.StringIO(b.decode('utf-8-sig', 'replace')))]
+            if rows: break
+    if rows:
+        for r in rows:
+            q = pt_of([r.get('longitude'), r.get('latitude')]); s, t = str(r.get('structure_status') or ''), str(r.get('bridge_type') or '').upper()
+            if not q or re.search(r'disused|proposed|construction', s, re.I) or 'PEDESTAL' in t: n['signs not in use or not placed'] += 1; continue
+            w = seg_near(q[0], q[1], 32)
+            if not w or way_rank(w[4]) < 2: n['big signs away from a main road'] += 1; continue
+            side = (q[1] - w[2]) * math.cos(math.radians(q[0])) * math.cos(math.radians(w[3])) - (q[0] - w[1]) * math.sin(math.radians(w[3]))
+            R.setdefault(fkey(w[1], w[2]), {}).setdefault('g', []).append([round(w[1], 5), round(w[2], 5), int(round(w[3])) % 360, 1 if 'CANT' in t else 0, 1 if side > 0 else -1]); n['big signs'] += 1
+        at['g'] = now
+    elif keep('g'): n['big signs, last time\'s'] = 1
+    TLN = TurnLanes(); TLN.apply_file(SRC, locations=True)
+    for r in TLN.out: R.setdefault(fkey(r[0], r[1]), {}).setdefault('a', []).append(r)
+    n['lane arrows'] = len(TLN.out)
+    # the City of Melbourne's real footpaths, medians and tram tracks
+    fs = com_list('road-segments-with-surface-type') if now - (A.get('m') or 0) > 80 * 86400 or not any('m' in d for d in old.values()) else None
+    if fs:
+        sh, = need('shapely'); import shapely.geometry
+        ty = collections.Counter()
+        for f in fs:
+            p = low_keys(f.get('properties')); s = str(p.get('type') or p.get('segtype') or '').lower(); ty[s[:24]] += 1
+            k = 0 if 'median' in s or 'island' in s else 1 if 'tram' in s else 2 if 'footpath' in s or 'foot path' in s else 3 if 'nature' in s else None
+            if k is None or not f.get('geometry'): continue
+            try:
+                g = sh.geometry.shape(f['geometry'])
+            except Exception:
+                continue
+            for q in getattr(g, 'geoms', [g]):
+                if q.geom_type != 'Polygon' or q.is_empty: continue
+                c = q.centroid; m2 = q.area * 111320 ** 2 * math.cos(math.radians(c.y))
+                if m2 < (2 if k == 0 else 8): continue
+                pts = [(y, x) for x, y in list(q.simplify(2.5e-6 if m2 < 3000 else 5e-6).exterior.coords)[:-1]]
+                if len(pts) >= 3: R.setdefault(fkey(c.y, c.x), {}).setdefault('m', []).append([k, zenc([(a * 5, o * 5) for a, o in pts])]); n[('medians', 'tram track', 'footpaths', 'nature strips')[k]] += 1
+        SRC_REPORT.append('  City of Melbourne surfaces: ' + ', '.join('%s %d' % x for x in ty.most_common(14))); at['m'] = now
+    elif keep('m'): n['City of Melbourne surfaces, last time\'s'] = 1
+    size = 0
+    for (fx, fy), d in R.items():
+        c = (fx // 4, fy // 4)
+        if c not in cells: continue
+        for k in d:
+            if isinstance(d[k], list): d[k].sort(key=lambda q: json.dumps(q))
+        s = json.dumps(d, separators=(',', ':'), ensure_ascii=False); WT['%d_%d' % (fx, fy)] = s; size += len(s); WHAS.setdefault(c, []).append(fx % 4 + 4 * (fy % 4))
+    for v in WHAS.values(): v.sort()
+    OFFICIAL['w'] = at
+    src_say('AR scenery: %d files, %.1f MB, %s, in %.0f s' % (len(WT), size / 1e6, ', '.join('%s %d' % x for x in n.items()), time.time() - t0))
+def ground(np, LA, LO):
+    """Heights of the bare ground, without roofs and trees: Mapterhorn's tiles, made from Geoscience Australia's 5 m laser survey where there is one (CC BY 4.0). NaN where they can't be had."""
+    try:
+        need('PIL'); from PIL import Image
+    except Exception:
+        src_say('Hills: no picture reader, so the older heights are used'); return None
+    import io
+    from concurrent.futures import ThreadPoolExecutor
+    t0, Z = time.time(), 13; n = 2 ** Z; lim = int(os.environ.get('GROUND_LIMIT_S') or 3000)
+    X, Y = (LO + 180) / 360 * n, (1 - np.arcsinh(np.tan(np.radians(LA))) / math.pi) / 2 * n; k = Y.astype(np.int64) * n + X.astype(np.int64)
+    o = np.argsort(k, kind='stable'); u, at = np.unique(k[o], return_index=True); at = list(at) + [len(k)]; H = np.full(len(LA), np.nan); st = collections.Counter()
+    def tile(z, x, y):
+        d = net_get('https://tiles.mapterhorn.com/%d/%d/%d.webp' % (z, x, y), tries=3, wait=5, timeout=60, quiet=True, none404=True)
+        if not d: return d
+        a = np.asarray(Image.open(io.BytesIO(d)).convert('RGB')).astype(np.float32); g = a[:, :, 0] * 256 + a[:, :, 1] + a[:, :, 2] / 256 - 32768
+        p = np.pad(g, 1, mode='edge'); p = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4; return (p[:, :-2] + 2 * p[:, 1:-1] + p[:, 2:]) / 4
+    def samp(g, fx, fy):
+        N = g.shape[0]; v, w = np.clip(fy * N - 0.5, 0, N - 1.001), np.clip(fx * N - 0.5, 0, N - 1.001); i, j = v.astype(int), w.astype(int); a, b = v - i, w - j
+        return g[i, j] * (1 - a) * (1 - b) + g[i, j + 1] * (1 - a) * b + g[i + 1, j] * a * (1 - b) + g[i + 1, j + 1] * a * b
+    for z, x, y, la, lo, want in ((13, None, None, -37.8256, 145.3517, 600), (13, None, None, -37.8136, 144.9631, 25)):       # two places we know: is this really heights?
+        fx, fy = (lo + 180) / 360 * n, (1 - math.asinh(math.tan(math.radians(la))) / math.pi) / 2 * n; g = tile(z, int(fx), int(fy))
+        if g is None or isinstance(g, bytes):
+            g = tile(12, int(fx) // 2, int(fy) // 2); fx, fy = fx / 2, fy / 2
+        if g is None or isinstance(g, bytes): src_say('Hills: the ground heights can\'t be had (%s), so the older ones are used' % NET_WHY[0]); return None
+        h = float(samp(g, np.array([fx % 1]), np.array([fy % 1]))[0])
+        if abs(h - want) > 60: src_say('Hills: the ground heights don\'t look right (%.0f m where it should be about %d), so the older ones are used' % (h, want)); return None
+    JB = {}             # four neighbours at a time: where there's nothing finer they share the piece twice as wide
+    for i in range(len(u)): JB.setdefault((int(u[i]) % n // 2, int(u[i]) // n // 2), []).append(i)
+    def one(q):
+        up = 0
+        for i in JB[q]:
+            if time.time() - t0 > lim or st['failed'] > 60: st['not asked'] += 1; continue
+            ty, tx = int(u[i]) // n, int(u[i]) % n; m = o[at[i]:at[i + 1]]; g = tile(Z, tx, ty)
+            if isinstance(g, bytes):
+                if isinstance(up, int): up = tile(12, *q)
+                if up is None or isinstance(up, bytes): st['nothing there'] += 1; continue
+                H[m] = samp(up, (X[m] / 2) % 1, (Y[m] / 2) % 1); st['wide'] += 1; continue
+            if g is None: st['failed'] += 1; continue
+            H[m] = samp(g, X[m] % 1, Y[m] % 1); st['fine'] += 1
+    with ThreadPoolExecutor(8) as ex: list(ex.map(one, sorted(JB)))
+    H[(H < -60) | (H > 2200)] = np.nan
+    src_say('Hills: bare ground heights for %d of %d places, map pieces: %s, in %.0f s' % (int((~np.isnan(H)).sum()), len(H), ', '.join('%s %d' % x for x in st.items()), time.time() - t0)); return H
+def ausrap():
+    """The lanes of the state's surveyed roads, every 100 m (AusRAP, CC BY 4.0): [(both ways together?, lanes, [lat, lon, lat, lon])]."""
+    import csv, io
+    nk = lambda s: re.sub(r'[^a-z]', '', str(s).lower()); d = None; tried = 0
+    U = newest(net_json('https://opendata.transport.vic.gov.au/api/3/action/package_show?id=australian-road-assessment-program-ausrap'), ('csv',))[:4]
+    for u in U + ['https://opendata.transport.vic.gov.au/dataset/australian-road-assessment-program-ausrap/resource/4148542e-6e7b-476f-bcb2-de94114bc40a/download']:
+        b = net_get(u, tries=3, timeout=900); tried += 1
+        if b and 'numberoflanes' in nk(b[:6000].decode('utf-8-sig', 'replace')): d = b; break       # the list itself, not a file about it
+    if not d: src_say('Road survey (AusRAP): not to be had in %d places (%s)' % (tried, NET_WHY[0])); return None
+    rd = csv.DictReader(io.StringIO(d.decode('utf-8-sig', 'replace'))); F = {nk(c): c for c in rd.fieldnames or []}
+    f = {a: F.get(b) for a, b in (('n', 'numberoflanes'), ('c', 'carriageway'), ('a', 'latitude'), ('o', 'longitude'), ('b', 'endlatitude'), ('p', 'endlongitude'))}
+    SRC_REPORT.append('  road survey fields: ' + ', '.join(rd.fieldnames or [])[:900])
+    if not all(f.values()): src_say('Road survey (AusRAP): no such fields: ' + ', '.join(k for k, v in f.items() if not v)); return None
+    WORD = {'one': 1, 'two': 2, 'three': 3, 'four': 4}; out, c1, c2, bad = [], collections.Counter(), collections.Counter(), collections.Counter()
+    for r in rd:
+        v, cw = str(r[f['n']] or '').strip().lower(), str(r[f['c']] or '').strip().lower(); c1[v[:22]] += 1; c2[cw[:30]] += 1
+        both = cw in ('3', '3.0') or 'undivided' in cw; div = cw in ('1', '2', '1.0', '2.0') or not both and ('divided' in cw or re.match(r'carriageway [ab]', cw))
+        if not (both or div): bad['another carriageway'] += 1; continue
+        m = re.match(r'(\d)(\.0)?$', v); w = [WORD[x] for x in re.findall(r'one|two|three|four', v)]
+        x = {5: (2, 1), 6: (3, 2)}.get(int(m.group(1)), (int(m.group(1)),)) if m else tuple(w)
+        if not x or not 1 <= x[0] <= 4: bad['no lane count'] += 1; continue
+        a, b = pt_of([r[f['o']], r[f['a']]]), pt_of([r[f['p']], r[f['b']]])
+        if not a or not b or not 20 <= hav(*a, *b) <= 260: bad['no place'] += 1; continue
+        out.append((1, sum(x) if len(x) > 1 else 2 * x[0], [*a, *b]) if both else (0, x[0], [*a, *b]))
+    src_say('Road survey (AusRAP): %d pieces, %d used. %s. Lanes: %s. Carriageway: %s' % (sum(c1.values()), len(out), dict(bad), dict(c1.most_common(8)), dict(c2.most_common(6))))
+    return out if len(out) > 200 else None
+# ==== 1.54 AR scenery end ====
 AR = {}                 # square -> text of its file
 def geo_sum(d):         # a check number for a square's road lines
     import zlib
@@ -3861,12 +4535,30 @@ def add_ar():
                     cls = 1 if t == 'm' or len(w) > 2 and w[2] == 1 else 0
                     info[id(f)] = (cls, w[1] if t == 'm' else w[0], 1 if (f[0], f[1]) in OW.g else 0)
     level = {i for i, f in enumerate(flats) if (extra_of(f) or (0,))[0]}
-    H = road_heights(flats, level)
+    same = {}           # 1.54: roads drawn as they were last month keep their heights, when those are the bare ground's
+    if _off.get('hs') == 2:
+        for k, d in cells.items():
+            a, o = old_json('c/a/%d_%d.json' % k), old_json('c/%d_%d.json' % k)
+            if not a or not o or a.get('e') != o.get('e'): continue
+            for t, L in (('m', o['m']), ('s', o['s'])):
+                h = a.get(t + 'h') or []
+                for i, w in enumerate(L):
+                    g = w[2] if t == 'm' else w[1]
+                    if i < len(h) and h[i]: same[(g[0], g[1], g[-2], g[-1], len(g))] = h[i]
+    ids = [i for i, g in enumerate(flats) if (g[0], g[1], g[-2], g[-1], len(g)) not in same]; H = None
+    if ids or not same:
+        pos = {i: j for j, i in enumerate(ids)}
+        H1 = road_heights([flats[i] for i in ids], {pos[i] for i in level if i in pos}) or [''] * len(ids)
+        H = [H1[pos[i]] if i in pos else same[(g[0], g[1], g[-2], g[-1], len(g))] for i, g in enumerate(flats)]
+        if not any(H): H = None
+    else: H = [same[(g[0], g[1], g[-2], g[-1], len(g))] for g in flats]
+    if same: src_say('Hills: %d roads keep last month\'s heights, %d new ones' % (len(flats) - len(ids), len(ids)))
+    OFFICIAL['hs'] = 2 if HSRC[0] == 2 or same and (not ids or len(ids) < 0.02 * len(flats)) else 0
     ln, n, km = [0] * len(flats), collections.Counter(), 0
     for i, f in enumerate(flats):
         c, nm, ow = info[id(f)]; v, ow = lanes_of(f, c, nm, ow); ln[i] = v * 2 + ow; n['with lanes' if v else 'without'] += c
     # what couldn't be had this month: last month's, for every road that's still drawn the same
-    gone = not LANEG[0]; miss = [i for i in range(len(flats)) if not H or not H[i]]
+    gone = not (LANEG[0] or AUSL.get(0) or AUSL.get(1)); miss = [i for i in range(len(flats)) if not H or not H[i]]
     if gone or miss:
         old, had = {}, collections.Counter(); H = H or [''] * len(flats)
         try:
@@ -3899,16 +4591,23 @@ def add_ar():
             while v and v[-1] <= 1 and v[-1] == 0: v.pop()
             o[t + 'l'] = v
         if k in by: o['br'] = by[k]
+        if k in WHAS: o['w'] = WHAS[k]
         AR['%d_%d' % k] = s = json.dumps(o, separators=(',', ':')); size += len(s)
     src_say('AR files: %.1f MB in %.0f s' % (size / 1e6, time.time() - t0))
-for f_ in (put_signs, add_infra, add_manningham, add_humps, add_markers, add_bridges, lane_list, add_ar, add_numbers):
+def mem_():
+    try:
+        import gc; gc.collect()
+        with open('/proc/self/status') as f: return next(('%.1f GB in use' % (int(x.split()[1]) / 1048576) for x in f if x.startswith('VmRSS')), '')
+    except Exception:
+        return ''
+for f_ in (put_signs, add_infra, add_manningham, add_humps, add_stops, add_markers, add_bridges, lane_list, add_world, add_ar, add_numbers):
     t_ = time.time()
     try:
         f_()
     except Exception as e:
         import traceback; traceback.print_exc()
         src_say(f_.__name__, 'failed (the rest is unaffected):', repr(e))
-    print('  %s: %.0f s' % (f_.__name__, time.time() - t_), flush=True)
+    print('  %s: %.0f s, %s' % (f_.__name__, time.time() - t_, mem_()), flush=True)
 # ==== 1.51 end ====
 
 # ---------------- Safety check: never replace good data with a half-empty build ----------------
@@ -3961,12 +4660,15 @@ for (ix, iy), d in cells.items():
         f.write(s)
     total += len(s.encode('utf-8'))
     keys.append(key)
-for sub_, D_ in (('a', AR), ('h', HN)):      # 1.51: AR's file for each square, and its house numbers
+for sub_, D_ in (('a', AR), ('h', HN), ('w', WT)):      # 1.51: AR's file for each square, and its house numbers
     if D_:
         os.makedirs(os.path.join(OUT, 'c', sub_))
         for k_, t_ in D_.items():
             with open(os.path.join(OUT, 'c', sub_, k_ + '.json'), 'w', encoding='utf-8') as f:
                 f.write(t_)
+if RS:
+    with open(os.path.join(OUT, 'c', 'rs.json'), 'w', encoding='utf-8') as f:
+        json.dump({'p': RS}, f, separators=(',', ':'), ensure_ascii=False)
 if MARKERS:
     with open(os.path.join(OUT, 'c', 'em.json'), 'w', encoding='utf-8') as f:
         json.dump(MARKERS, f, separators=(',', ':'), ensure_ascii=False)
@@ -4001,6 +4703,12 @@ if HN:
     meta['num'] = 1
 if MARKERS:
     meta['em'] = 1
+if RS:
+    meta['rs'] = 1
+if WT:
+    meta['w'] = len(WT)
+    if any('\x22b\x22:' in t for t in WT.values()):
+        meta['wb'] = 1       # the real buildings are in there: the app leaves out its stand-ins
 with open(os.path.join(OUT, 'meta.json'), 'w') as f:
     json.dump(meta, f, separators=(',', ':'))
 print('cells', len(keys), 'junctions', njunc, 'gaps', ngap, 'traffic lights', nsig, 'cameras', ncam, 'exits', nexit, 'MB raw %.1f' % (total / 1e6), flush=True)
