@@ -675,9 +675,9 @@ def photo_kind(v, p):   # what a sign or a marking is to us
         except Exception:
             y = 1970
         return 'limit %s %d' % (m.group(1), y)
-    if v == 'marking--discrete--crosswalk-zebra': return 'zebra'
-    if v == 'object--street-light': return 'lamp'
-    if v.startswith('object--traffic-light--general'): return 'signal'
+    if 'crosswalk-zebra' in v: return 'zebra'
+    if 'street-light' in v: return 'lamp'
+    if 'traffic-light--general' in v: return 'signal'
     return None
 def photo_read():
     """Everything of use in Mapillary's signs and objects near Victoria's roads. Not read again for 20 days."""
@@ -691,7 +691,9 @@ def photo_read():
             PH.update({k: punzip(v) for k, v in (_off.get('photo') or ({'hump': pzip(_off['humps'])} if _off.get('humps') else {})).items()}); PHAT[0] = was
             src_say('Street photos: nothing came from the machine that reads them (%s), so %s' % (type(e).__name__, "last time's are used" if PH else 'none'))
         return
-    if _off.get('photo') and time.time() - was < 20 * 86400:
+    fresh = bool(_off.get('photo')) and time.time() - was < 20 * 86400
+    OBJ = ('lamp', 'zebra', 'signal'); obj = fresh and not any(_off['photo'].get(k) for k in OBJ) and bool((os.environ.get('MAPILLARY_TOKEN') or '').strip()) and os.environ.get('NO_FETCH') != '1'
+    if fresh and not obj:
         PH.update({k: punzip(s) for k, s in _off['photo'].items()}); PHAT[0] = was
         src_say('Street photos: last time\'s used again, %.0f days old: %s' % ((time.time() - was) / 86400, ', '.join('%s %d' % (k, len(v)) for k, v in sorted(PH.items()) if k[:5] != 'limit'))); return
     old = {k: punzip(s) for k, s in (_off.get('photo') or {}).items()}
@@ -706,7 +708,7 @@ def photo_read():
         for i in range(0, len(f), 2): cnt[(int((f[i + 1] + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(f[i]))) / math.pi) / 2 * n))] += 1
     # 50,000 map pieces a day are allowed: the signs first, then the objects where there were most signs
     CAP1, CAP2 = 39000, 10000; t0, lim = time.time(), secs_left(int(os.environ.get('PHOTO_LIMIT_S') or 3000), 4200)
-    got, full, st, out, vals = {}, True, collections.Counter(), collections.defaultdict(set), collections.Counter()
+    got, full, st, out, vals, every, size = {}, True, collections.Counter(), collections.defaultdict(set), collections.Counter(), collections.Counter(), collections.Counter()
     def run(kind, T):
         nonlocal full
         row = [0]
@@ -714,29 +716,45 @@ def photo_read():
             if row[0] > 160 or time.time() - t0 > lim: st['not asked'] += 1; return
             d = net_keep('https://tiles.mapillary.com/maps/vtp/%s/2/14/%d/%d?access_token=%s' % (kind, t[0], t[1], tok), tries=2, wait=4, timeout=30)
             if d is None: st['failed'] += 1; row[0] += 1; return
-            row[0] = 0; st['read'] += 1; m = 0
+            row[0] = 0; st['read'] += 1; m = 0; size[kind] += len(d)
+            if not d: st['empty'] += 1
             try:
                 seen = [0]
                 def ours(p):        # counted, but only kept if it's something we use: a piece of the city has tens of thousands of others
-                    seen[0] += 1; return photo_kind(str(p.get('value') or ''), p)
+                    seen[0] += 1; v = str(p.get('value') or sorted(p)); every[v] += 1; return photo_kind(v, p)
                 P_ = mvt_points(d, ours); m = seen[0]
                 for x, y, p in P_:
                     v = str(p.get('value') or ''); k = photo_kind(v, p)
                     lo = (t[0] + x) / n * 360 - 180; la = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (t[1] + y) / n))))
                     out[k].add((round(la, 5), round(lo, 5))); vals[v] += 1
-            except Exception:
-                st['unreadable'] += 1
+            except Exception as e:
+                st['unreadable'] += 1; st['unreadable: ' + str(e)[:60]] += 1
             if m: got[t] = got.get(t, 0) + m
         b4 = st['read']
         with ThreadPoolExecutor(16) as ex: list(ex.map(one, T))
         if st['read'] - b4 < 0.97 * len(T): full = False
-    T1 = [t for t, _ in cnt.most_common(CAP1)]; run('mly_map_feature_traffic_sign', T1)
-    T2 = [t for t, _ in sorted(got.items(), key=lambda q: (-q[1], q[0]))[:CAP2]]; run('mly_map_feature_point', T2)
+    if obj:     # the signs are recent, but the lamps, crossings and lights didn't come with them: only those are asked for
+        for k, v in _off['photo'].items():
+            out[k] = set(punzip(v))
+            for la, lo in out[k]: t = (int((lo + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(la))) / math.pi) / 2 * n)); got[t] = got.get(t, 0) + 1
+        T1 = []
+    else: T1 = [t for t, _ in cnt.most_common(CAP1)]; run('mly_map_feature_traffic_sign', T1)
+    every.clear(); b4, st['empty'] = collections.Counter(st), 0
+    T2 = [t for t, _ in sorted(got.items(), key=lambda q: (-q[1], q[0]))[:CAP2]]
+    if obj: T2 = (T2 + [t for t, _ in cnt.most_common(8000) if t not in got])[:5400]        # together with the signs still within the day's 50,000
+    run('mly_map_feature_point', T2)
+    src_say('Street photo objects: %d pieces asked for, %d empty, %.1f MB, %d objects: %s' % (len(T2), st['empty'], size['mly_map_feature_point'] / 1e6, sum(every.values()), ', '.join('%s %d' % x for x in every.most_common(25)) or 'none'))
+    if T2 and not any(out.get(k) for k in OBJ):     # nothing of use: does their other service have them?
+        t = T2[0]; w_, n_ = t[0] / n * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * t[1] / n))))
+        d = net_get('https://graph.mapillary.com/map_features?access_token=%s&fields=id,object_value,geometry&limit=2000&bbox=%.5f,%.5f,%.5f,%.5f' % (tok, w_ + 0.006, n_ - 0.014, w_ + 0.015, n_ - 0.005), 2, 5, 60, True)
+        try: q = collections.Counter(x.get('object_value') for x in json.loads(d)['data']).most_common(25)
+        except Exception: q = (d or b'')[:300] or NET_WHY[0]
+        src_say('  the other service, one place: %s' % (str(q).replace(tok, '***')[:900]))
     src_say('Street photos: %d + %d map pieces (%s), %.0f s. %s' % (len(T1), len(T2), ', '.join('%s %d' % x for x in st.items()), time.time() - t0, ', '.join('%s %d' % (k, len(v)) for k, v in sorted(out.items()) if k[:5] != 'limit')) + (' (%s)' % NET_WHY[0] if st['failed'] else ''))
     SRC_REPORT.append('  seen: ' + ', '.join('%s %d' % x for x in vals.most_common(24)))
     if not full:        # not all of it could be read: what there is, with last time's, and it's asked for again next time
         for k, v in old.items(): out[k] |= set(v)
-    PH.update({k: sorted(v) for k, v in out.items() if v}); PHAT[0] = int(time.time()) if full else 0
+    PH.update({k: sorted(v) for k, v in out.items() if v}); PHAT[0] = was if obj else int(time.time()) if full else 0
 VICB = ((140.95, -38.95, 144.0, -33.95), (144.0, -39.2, 147.9, -35.7), (147.9, -38.4, 150.05, -36.05))     # Victoria in three pieces, without Canberra
 def get_buildings(out):
     """python build_roads.py --get-buildings data buildings.parquet: Overture Maps' buildings in Victoria (ODbL), on a machine of its own.
@@ -749,31 +767,42 @@ def get_buildings(out):
     if now - at < 78 * 86400 and os.path.isdir(od) and any('"b"' in open(os.path.join(od, f), encoding='utf-8').read() for f in os.listdir(od)):
         print('Buildings: last time\'s are %.0f days old, so they\'re used again' % ((now - at) / 86400)); return
     if os.environ.get('NO_PIP') != '1':
-        for v in (['overturemaps==2.2.1', 'pyarrow==27.0.0', 'numpy'], ['overturemaps', 'pyarrow', 'numpy']):
+        for v in (['pyarrow==27.0.0', 'numpy'], ['pyarrow', 'numpy']):
             if not subprocess.run([sys.executable, '-m', 'pip', 'install', '-q'] + v + (['--break-system-packages'] if sys.version_info >= (3, 11) else [])).returncode: break
     import numpy as np, pyarrow as pa, pyarrow.parquet as pq
+    from pyarrow import fs
     test = os.environ.get('OV_TEST_DIR')        # only for testing: a folder of files instead
     if test:
-        from pyarrow import fs
         FS, P = fs.LocalFileSystem(), [os.path.join(test, f) for f in sorted(os.listdir(test))]
     else:
-        from overturemaps import core
-        W = getattr(core, 'StacIndexWarning', None)
-        if W: warnings.filterwarnings('error', category=W)      # without its index it would go through the whole world's
-        rel = core.get_latest_release(); print('Overture release', rel, flush=True); P = set()
-        for bb in VICB: P |= set(core._get_files_from_stac(core.type_theme_map['building'], 'building', core._coerce_bbox(bb), rel) or [])
-        FS, P = core._s3_filesystem(20, 120), sorted(P)
-    J, rows, every = [], 0, 0
-    for p in P:
-        md = pq.read_metadata(p, filesystem=FS); I = []
-        leaf = {md.row_group(0).column(j).path_in_schema: j for j in range(md.num_columns)} if md.num_row_groups else {}
-        for i in range(md.num_row_groups):
-            g = md.row_group(i); st = {}; every += 1
+        # The folder itself is asked what's in it. Overture's index of its files has been wrong for whole releases at a time, and their reader
+        # then goes through the whole world's buildings, 277 GB of them
+        FS = fs.S3FileSystem(anonymous=True, region='us-west-2', connect_timeout=20, request_timeout=120, retry_strategy=fs.AwsStandardS3RetryStrategy(max_attempts=8), **({'endpoint_override': os.environ['OV_TEST_S3'], 'scheme': 'http'} if os.environ.get('OV_TEST_S3') else {}))
+        B, P = 'overturemaps-us-west-2/release', []
+        R = sorted((f.base_name for f in FS.get_file_info(fs.FileSelector(B)) if re.match(r'\d{4}-\d\d-\d\d\.\d+$', f.base_name)), key=lambda v: (v[:10], int(v[11:])), reverse=True)
+        for rel in R[:3]:
+            try: P = sorted(f.path for f in FS.get_file_info(fs.FileSelector('%s/%s/theme=buildings/type=building' % (B, rel))) if f.path.endswith('.parquet'))
+            except Exception as e: print('release %s: %s' % (rel, str(e)[:160]), flush=True)
+            if P: print('Overture release %s, %d files' % (rel, len(P)), flush=True); break
+        if not P: raise SystemExit('no building files found, releases there: %s' % R[:5])
+    def foot(p):        # which slices of a file touch Victoria, by the index at its end
+        for t_ in range(4):
+            try:
+                md = pq.read_metadata(p, filesystem=FS); break
+            except Exception as e:
+                if t_ == 3: raise RuntimeError('the index of %s: %s' % (p[-60:], str(e)[:160]))
+                time.sleep(4 * (t_ + 1))
+        I, r, k_ = [], 0, md.num_row_groups
+        leaf = {md.row_group(0).column(j).path_in_schema: j for j in range(md.num_columns)} if k_ else {}
+        for i in range(k_):
+            g = md.row_group(i); st = {}
             for k in ('xmin', 'xmax', 'ymin', 'ymax'):
                 q = g.column(leaf['bbox.' + k]).statistics
                 if q is not None and q.has_min_max: st[k] = (q.min, q.max)
-            if len(st) < 4 or any(st['xmin'][0] < b[2] and st['xmax'][1] > b[0] and st['ymin'][0] < b[3] and st['ymax'][1] > b[1] for b in VICB): I.append(i); rows += g.num_rows
-        if I: J.append((p, I))
+            if len(st) < 4 or any(st['xmin'][0] < b[2] and st['xmax'][1] > b[0] and st['ymin'][0] < b[3] and st['ymax'][1] > b[1] for b in VICB): I.append(i); r += g.num_rows
+        return p, I, r, k_
+    with ThreadPoolExecutor(12) as ex: F_ = list(ex.map(foot, P))
+    J, rows, every = [(p, I) for p, I, r, k in F_ if I], sum(r for _, _, r, _ in F_), sum(k for _, _, _, k in F_)
     print('%d files, %d of %d slices touch Victoria, %d buildings in them' % (len(P), sum(len(I) for _, I in J), every, rows), flush=True)
     WANT = ['bbox', 'height', 'num_floors', 'is_underground', 'geometry']; lk, n, bad, w = threading.Lock(), [0, 0], [], [None]; lim = int(os.environ.get('OVERTURE_LIMIT_S') or 2400)
     def tidy(b):        # only those in Victoria, always the same five columns
@@ -814,7 +843,12 @@ def get_buildings(out):
     if bad or n[0] < 1000: raise SystemExit('Buildings: %s, %d read, %.0f s, %.1f GB at most' % (bad[:1] or 'too few', n[0], time.time() - t0, top))
     os.replace(out + '.part', out); print('Buildings: %d in Victoria, %.0f MB, %.0f s, %.1f GB at most' % (n[0], os.path.getsize(out) / 1e6, time.time() - t0, top), flush=True)
 if len(sys.argv) > 3 and sys.argv[1] == '--get-buildings':
-    get_buildings(sys.argv[3]); sys.exit(0)
+    try: get_buildings(sys.argv[3])
+    except BaseException as e:      # the file then holds the reason, so it ends up in the road build's report
+        import traceback
+        traceback.print_exc(); t_ = '%s: %s' % (type(e).__name__, e)
+        with open(sys.argv[3], 'w', encoding='utf-8') as f_: f_.write('The buildings could not be read. ' + t_[:600] + ' | ' + ' | '.join(x.strip() for x in traceback.format_exc().splitlines()[-7:-1])[:700])
+    sys.exit(0)
 if len(sys.argv) > 3 and sys.argv[1] == '--get-photos':     # python build_roads.py --get-photos data photos.json: the street photos near the roads as they were last time
     WAYS = []
     for f_ in sorted(os.listdir(os.path.join(OUT, 'c'))):
@@ -4378,6 +4412,9 @@ def pack2(np, K, M):    # {small square: letters}
 def ov_batches():       # buildings from Overture Maps (ODbL): OpenStreetMap's with those found on aerial photos. Another machine fetches them, with --get-buildings
     src = os.environ.get('OVERTURE_TEST') or os.environ.get('BUILDINGS_FILE') or 'buildings.parquet'
     if not os.path.exists(src): raise RuntimeError('nothing came from the machine that reads them')
+    with open(src, 'rb') as f: h = f.read(4)
+    if h != b'PAR1':
+        with open(src, encoding='utf-8', errors='replace') as f: raise RuntimeError(f.read(1400))
     need('pyarrow'); import pyarrow.parquet as pq
     for b in pq.ParquetFile(src).iter_batches(20000): yield b
 def town_buildings(np, sh):
@@ -4551,7 +4588,7 @@ def add_world():
                 for k, v in D.items(): put(k, w_, v)
             at[name] = now
         except Exception as e:
-            import traceback; traceback.print_exc(); c = keep(*whats); src_say('AR %s: couldn\'t be had (%s), so %s' % (name, str(e)[:160], 'last time\'s stay' if c else 'none this month'))
+            import traceback; traceback.print_exc(); c = keep(*whats); src_say('AR %s: couldn\'t be had (%s), so %s' % (name, str(e)[:900], 'last time\'s stay' if c else 'none this month'))
     n = collections.Counter()
     # street lights and zebra crossings seen in photos
     P = PH.get('lamp') or []
