@@ -2,6 +2,15 @@ name: Build Victoria road data v2
 
 # Run by hand: Actions tab > Build Victoria road data v2 > Run workflow.
 # Reads build_roads.py from this repo, so changes only need that file re-uploaded.
+#
+# In parts, each on a machine of its own, so that one going wrong can't take the others with it:
+#   1. map 1 to map 8  download OpenStreetMap's Victoria. Geofabrik turns away whole blocks of addresses, and about half of GitHub's machines
+#                     are in one. Asking again from the same machine never helps, so each try is a new machine. The first that gets it is enough.
+#   2. buildings, photos   the two big lists for the AR view and the road signs. Without them last time's are used
+#   3. roads          makes the road data, saves it and puts it on the site
+#   4. roads, plain   only if 3 didn't make it: the new map with last time's signs, house numbers and AR scenery
+#   5. maps           makes the map pictures
+#   6. why            only if something failed: leaves the reason in the branch "build-log"
 on:
   workflow_dispatch:
   schedule:
@@ -11,54 +20,357 @@ permissions:
   contents: write
   actions: write
 
+concurrency:      # one at a time: two at once would both try to save the road data, and the second can't
+  group: road-data
+  cancel-in-progress: false
+
+env:
+  GET_MAP: |
+    # Victoria only (about 240 MB), never the whole of Australia. Two servers that have nothing to do with each other: Geofabrik,
+    # then OpenStreetMap France. If neither answers this machine, the next one tries.
+    URLS="https://download.geofabrik.de/australia-oceania/australia/victoria/victoria-latest.osm.pbf https://download.openstreetmap.fr/extracts/oceania/australia/victoria-latest.osm.pbf https://download.geofabrik.de/australia-oceania/australia/victoria-latest.osm.pbf"
+    MIN=150000000
+    good() {   # is what came down a whole, recent copy? $1 = where it came from
+      local size want got last
+      size=$(stat -c%s src.osm.pbf)
+      if [ "$size" -lt "$MIN" ]; then echo "  Too small ($size), ignored"; return 1; fi
+      # A checksum beside the file, where there is one: a download that was cut short or mixed up is thrown away
+      if curl -L --fail --silent --connect-timeout 15 --max-time 60 -o src.md5 "$1.md5"; then
+        want=$(cut -c1-32 src.md5); got=$(md5sum src.osm.pbf | cut -c1-32)
+        if echo "$want" | grep -Eq '^[0-9a-f]{32}$' && [ "$want" != "$got" ]; then echo "  Checksum doesn't match, ignored"; return 1; fi
+      fi
+      # Read right through, which a damaged file fails, and see how old it is
+      last=$(osmium fileinfo -e --no-progress -g data.timestamp.last src.osm.pbf) || { echo "  Can't be read, ignored"; return 1; }
+      echo "  Last edit in it: $last"
+      if [ -n "$last" ] && [ "$(date -d "$last" +%s 2>/dev/null || echo 0)" -gt 1000000000 ] && [ "$(date -d "$last" +%s)" -lt "$(date -d '45 days ago' +%s)" ]; then echo "  Too old, ignored"; return 1; fi
+      return 0
+    }
+    sudo apt-get update -q >/dev/null 2>&1 || true
+    for t in 1 2 3; do command -v osmium >/dev/null && break; sudo apt-get install -y -q osmium-tool >/dev/null 2>&1 || sleep 20; done
+    command -v osmium >/dev/null || { echo "osmium-tool couldn't be installed on this machine"; [ "$LAST" = 1 ] && exit 1; exit 0; }
+    ROUNDS=1; [ "$LAST" = 1 ] && ROUNDS=4
+    for round in $(seq $ROUNDS); do
+      for u in $URLS; do
+        echo "Round $round: $u"
+        rm -f src.osm.pbf src.md5
+        if curl -L --fail --silent --show-error --connect-timeout 15 --retry 1 --retry-delay 5 --speed-limit 20000 --speed-time 60 --max-time 1500 -o src.osm.pbf "$u" && good "$u"; then
+          echo "Downloaded OK from $u"; ls -lh src.osm.pbf; echo "ok=1" >> "$GITHUB_OUTPUT"; exit 0
+        fi
+      done
+      if [ "$round" -lt "$ROUNDS" ]; then echo "No luck this round; waiting 2 minutes"; sleep 120; fi
+    done
+    if [ "$LAST" = 1 ]; then
+      echo "::error title=The map couldn't be downloaded::Neither map server answered any of 8 machines. Nothing has been changed, and the app carries on with the last road data. Try again tomorrow."
+      exit 1
+    fi
+    echo "::notice::The map servers turned this machine away, so another one tries."
+  GUARD: |
+    # Running out of memory used to freeze the whole machine: GitHub lost touch with it, and everything after was lost too.
+    # Now the build is stopped first, while there's still room for the rest, and how much is left is written down every minute.
+    sudo swapoff -a 2>/dev/null || true
+    ( n=0; while sleep 2; do
+        a=$(awk '/^MemAvailable/ {print int($2 / 1024)}' /proc/meminfo); n=$((n + 1))
+        [ $((n % 30)) != 1 ] || echo "      [memory left: $a MB, $(TZ=Australia/Melbourne date +%T)]"
+        if [ "$a" -lt "${LOW_MB:-1200}" ]; then echo "::error title=Out of memory::Only $a MB left, so this part was stopped before it froze the machine."; pkill -9 -f 'python.*build_roads[.]py' || true; sleep 10; fi
+      done ) &
+    WATCH=$!; trap 'kill $WATCH 2>/dev/null || true' EXIT
+    echo 1000 > /proc/self/oom_score_adj 2>/dev/null || true      # and if it's ever too quick for that, Linux picks the build, not GitHub's own program
+
 jobs:
-  build:
+  map1:
+    name: map 1
     runs-on: ubuntu-latest
-    timeout-minutes: 350   # the first run with house numbers can take an hour or two longer than the ones after it
+    timeout-minutes: 60
+    outputs:
+      ok: ${{ steps.up.outcome == 'success' && '1' || '' }}
+    steps:
+      - name: Download Victoria map data
+        id: get
+        continue-on-error: true
+        run: bash -c "$GET_MAP"
+      - name: Pass it on
+        id: up
+        if: steps.get.outputs.ok == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: victoria-map-1
+          path: src.osm.pbf
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+
+  map2:
+    name: map 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [map1]
+    if: ${{ !cancelled() && needs.map1.outputs.ok != '1' }}
+    outputs:
+      ok: ${{ steps.up.outcome == 'success' && '1' || '' }}
+    steps:
+      - name: Download Victoria map data
+        id: get
+        continue-on-error: true
+        run: bash -c "$GET_MAP"
+      - name: Pass it on
+        id: up
+        if: steps.get.outputs.ok == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: victoria-map-2
+          path: src.osm.pbf
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+
+  map3:
+    name: map 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [map1, map2]
+    if: ${{ !cancelled() && needs.map1.outputs.ok != '1' && needs.map2.outputs.ok != '1' }}
+    outputs:
+      ok: ${{ steps.up.outcome == 'success' && '1' || '' }}
+    steps:
+      - name: Download Victoria map data
+        id: get
+        continue-on-error: true
+        run: bash -c "$GET_MAP"
+      - name: Pass it on
+        id: up
+        if: steps.get.outputs.ok == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: victoria-map-3
+          path: src.osm.pbf
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+
+  map4:
+    name: map 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [map1, map2, map3]
+    if: ${{ !cancelled() && needs.map1.outputs.ok != '1' && needs.map2.outputs.ok != '1' && needs.map3.outputs.ok != '1' }}
+    outputs:
+      ok: ${{ steps.up.outcome == 'success' && '1' || '' }}
+    steps:
+      - name: Download Victoria map data
+        id: get
+        continue-on-error: true
+        run: bash -c "$GET_MAP"
+      - name: Pass it on
+        id: up
+        if: steps.get.outputs.ok == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: victoria-map-4
+          path: src.osm.pbf
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+
+  map5:
+    name: map 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [map1, map2, map3, map4]
+    if: ${{ !cancelled() && needs.map1.outputs.ok != '1' && needs.map2.outputs.ok != '1' && needs.map3.outputs.ok != '1' && needs.map4.outputs.ok != '1' }}
+    outputs:
+      ok: ${{ steps.up.outcome == 'success' && '1' || '' }}
+    steps:
+      - name: Download Victoria map data
+        id: get
+        continue-on-error: true
+        run: bash -c "$GET_MAP"
+      - name: Pass it on
+        id: up
+        if: steps.get.outputs.ok == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: victoria-map-5
+          path: src.osm.pbf
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+
+  map6:
+    name: map 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [map1, map2, map3, map4, map5]
+    if: ${{ !cancelled() && needs.map1.outputs.ok != '1' && needs.map2.outputs.ok != '1' && needs.map3.outputs.ok != '1' && needs.map4.outputs.ok != '1' && needs.map5.outputs.ok != '1' }}
+    outputs:
+      ok: ${{ steps.up.outcome == 'success' && '1' || '' }}
+    steps:
+      - name: Download Victoria map data
+        id: get
+        continue-on-error: true
+        run: bash -c "$GET_MAP"
+      - name: Pass it on
+        id: up
+        if: steps.get.outputs.ok == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: victoria-map-6
+          path: src.osm.pbf
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+
+  map7:
+    name: map 7
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [map1, map2, map3, map4, map5, map6]
+    if: ${{ !cancelled() && needs.map1.outputs.ok != '1' && needs.map2.outputs.ok != '1' && needs.map3.outputs.ok != '1' && needs.map4.outputs.ok != '1' && needs.map5.outputs.ok != '1' && needs.map6.outputs.ok != '1' }}
+    outputs:
+      ok: ${{ steps.up.outcome == 'success' && '1' || '' }}
+    steps:
+      - name: Download Victoria map data
+        id: get
+        continue-on-error: true
+        run: bash -c "$GET_MAP"
+      - name: Pass it on
+        id: up
+        if: steps.get.outputs.ok == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: victoria-map-7
+          path: src.osm.pbf
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+
+  map8:
+    name: map 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    needs: [map1, map2, map3, map4, map5, map6, map7]
+    if: ${{ !cancelled() && needs.map1.outputs.ok != '1' && needs.map2.outputs.ok != '1' && needs.map3.outputs.ok != '1' && needs.map4.outputs.ok != '1' && needs.map5.outputs.ok != '1' && needs.map6.outputs.ok != '1' && needs.map7.outputs.ok != '1' }}
+    outputs:
+      ok: ${{ steps.up.outcome == 'success' && '1' || '' }}
+    steps:
+      - name: Download Victoria map data
+        id: get
+        env:
+          LAST: 1
+        run: bash -c "$GET_MAP"
+      - name: Pass it on
+        id: up
+        if: steps.get.outputs.ok == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: victoria-map-8
+          path: src.osm.pbf
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+
+  buildings:
+    name: buildings
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
+      # Overture Maps' building outlines, for the AR view. Only needed every 80 days: in between this is over in a minute
+      - name: Read them
+        id: read
+        continue-on-error: true
+        run: |
+          eval "$GUARD"
+          for t in 1 2 3; do pip install -q osmium && break; sleep 30; done
+          python -u build_roads.py --get-buildings data buildings.parquet
+
+      - name: Pass them on
+        if: ${{ !cancelled() && hashFiles('buildings.parquet') != '' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: buildings
+          path: buildings.parquet
+          compression-level: 1
+          overwrite: true
+          retention-days: 3
+
+  photos:
+    name: photos
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      # Signs and road markings seen in street photos (Mapillary), every 20 days. MAPILLARY_TOKEN is a free key, kept under
+      # Settings > Secrets and variables > Actions, never in a file. Without it everything else is built just the same
+      - name: Read them
+        id: read
+        continue-on-error: true
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+        run: |
+          eval "$GUARD"
+          for t in 1 2 3; do pip install -q osmium && break; sleep 30; done
+          python -u build_roads.py --get-photos data photos.json
+
+      - name: Pass them on
+        if: ${{ !cancelled() && hashFiles('photos.json') != '' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: photos
+          path: photos.json
+          compression-level: 1
+          overwrite: true
+          retention-days: 3
+
+  roads:
+    name: roads
+    needs: [map1, map2, map3, map4, map5, map6, map7, map8, buildings, photos]
+    if: ${{ !cancelled() && (needs.map1.outputs.ok == '1' || needs.map2.outputs.ok == '1' || needs.map3.outputs.ok == '1' || needs.map4.outputs.ok == '1' || needs.map5.outputs.ok == '1' || needs.map6.outputs.ok == '1' || needs.map7.outputs.ok == '1' || needs.map8.outputs.ok == '1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    outputs:
+      saved: ${{ steps.save.outcome == 'success' && '1' || '' }}
+      short: ${{ steps.build.outputs.short }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the map from the machine that got it
+        uses: actions/download-artifact@v4
+        with:
+          pattern: victoria-map-*
+          merge-multiple: true
+
       - name: Install tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y osmium-tool
-          pip install osmium
+          ls -lh src.osm.pbf
+          for t in 1 2 3; do sudo apt-get update && sudo apt-get install -y osmium-tool && break; sleep 30; done
+          osmium --version
+          for t in 1 2 3; do pip install osmium && break; sleep 30; done
+          python -c "import osmium"
 
-      - name: Download Victoria map data
-        timeout-minutes: 60
-        run: |
-          # Victoria only (about 240 MB), never the whole of Australia. Two servers that have nothing to do with each other: Geofabrik,
-          # then OpenStreetMap France. Some of GitHub's machines can't reach Geofabrik at all, and waiting doesn't fix that, so the
-          # other one is tried straight away. If neither has it the build stops here and last month's data stays as it is.
-          URLS="https://download.geofabrik.de/australia-oceania/australia/victoria/victoria-latest.osm.pbf https://download.openstreetmap.fr/extracts/oceania/australia/victoria-latest.osm.pbf https://download.geofabrik.de/australia-oceania/australia/victoria-latest.osm.pbf"
-          MIN=150000000
-          good() {   # is what came down a whole, recent copy? $1 = where it came from
-            local size want got last
-            size=$(stat -c%s src.osm.pbf)
-            if [ "$size" -lt "$MIN" ]; then echo "  Too small ($size), ignored"; return 1; fi
-            # A checksum beside the file, where there is one: a download that was cut short or mixed up is thrown away
-            if curl -L --fail --silent --connect-timeout 15 --max-time 60 -o src.md5 "$1.md5"; then
-              want=$(cut -c1-32 src.md5); got=$(md5sum src.osm.pbf | cut -c1-32)
-              if echo "$want" | grep -Eq '^[0-9a-f]{32}$' && [ "$want" != "$got" ]; then echo "  Checksum doesn't match, ignored"; return 1; fi
-            fi
-            # Read right through, which a damaged file fails, and see how old it is
-            last=$(osmium fileinfo -e --no-progress -g data.timestamp.last src.osm.pbf) || { echo "  Can't be read, ignored"; return 1; }
-            echo "  Last edit in it: $last"
-            if [ -n "$last" ] && [ "$(date -d "$last" +%s 2>/dev/null || echo 0)" -gt 1000000000 ] && [ "$(date -d "$last" +%s)" -lt "$(date -d '45 days ago' +%s)" ]; then echo "  Too old, ignored"; return 1; fi
-            return 0
-          }
-          for round in 1 2 3 4; do
-            for u in $URLS; do
-              echo "Round $round: $u"
-              rm -f src.osm.pbf src.md5
-              if curl -L --fail --silent --show-error --connect-timeout 15 --retry 1 --retry-delay 5 --retry-all-errors --speed-limit 20000 --speed-time 60 -o src.osm.pbf "$u" && good "$u"; then
-                echo "Downloaded OK from $u"; ls -lh src.osm.pbf; exit 0
-              fi
-            done
-            if [ "$round" -lt 4 ]; then echo "No luck this round; waiting 2 minutes"; sleep 120; fi
-          done
-          echo "::error::Neither map server answered this machine. Nothing has been changed. Run the workflow again: it usually gets a different machine."
-          exit 1
+      - name: Fetch the buildings
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: buildings
+          merge-multiple: true
+
+      - name: Fetch the photos
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: photos
+          merge-multiple: true
 
       - name: Keep roads, cut out Victoria
         run: |
@@ -93,6 +405,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 30
         run: |
+          [ ! -s speedzones.tsv ] || { echo "Already here"; exit 0; }
           pip install ijson
           # The file's name changes each month, so ask the open data site for this month's GeoJSON
           URL=$(curl -sL --fail --retry 3 "https://opendata.transport.vic.gov.au/api/3/action/package_show?id=975b80b9-e530-46e2-80a5-54002765e81a" | python3 -c "import json,sys; r=json.load(sys.stdin)['result']['resources']; r=[x for x in r if (x.get('format') or '').lower() in ('geojson','json') or (x.get('url') or '').lower().endswith('.geojson')]; r.sort(key=lambda x: x.get('last_modified') or x.get('created') or ''); print(r[-1]['url'])")
@@ -107,18 +420,33 @@ jobs:
         continue-on-error: true
         timeout-minutes: 45
         run: |
+          [ ! -s vicnames.tsv ] || { echo "Already here"; exit 0; }
           python build_roads.py --get-vicmap vicnames.tsv
           ls -lh vicnames.tsv
 
-      # MAPILLARY_TOKEN: a free key for speed hump signs seen in street photos. Kept under Settings > Secrets and variables > Actions,
-      # never in a file. Without it everything else is built just the same.
+      - name: Keep the lists, in case a plain build is needed
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: lists
+          path: |
+            speedzones.tsv
+            vicnames.tsv
+          overwrite: true
+          retention-days: 3
+
       - name: Build road data
+        id: build
         env:
-          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+          PHOTO_FILE: photos.json
+          BUILDINGS_FILE: buildings.parquet
         run: |
+          eval "$GUARD"
           [ -s speedzones.tsv ] && export SPEEDZONES=speedzones.tsv
           [ -s vicnames.tsv ] && export VICNAMES=vicnames.tsv
-          python build_roads.py victoria.osm.pbf data signals.osm.pbf cameras.osm.pbf places.osm.pbf bumps.osm.pbf landmarks.osm.pbf paths.osm.pbf pois.osm.pbf bounds.osm.pbf
+          RC=0; timeout -k 60 190m python -u build_roads.py victoria.osm.pbf data signals.osm.pbf cameras.osm.pbf places.osm.pbf bumps.osm.pbf landmarks.osm.pbf paths.osm.pbf pois.osm.pbf bounds.osm.pbf || RC=$?
+          [ $RC != 3 ] || echo "short=1" >> "$GITHUB_OUTPUT"      # the new data came short, so last time's stays: a plain build would come short too
+          [ $RC = 0 ] || { echo "The build stopped with code $RC"; exit 1; }
           cat data/cameras_report.txt; echo; head -40 data/exits_report.txt
           head -3 data/speed_report.txt 2>/dev/null || echo 'No speed zones this month'; head -3 data/names_report.txt 2>/dev/null || echo 'No road name check this month'
           head -90 data/sources_report.txt 2>/dev/null | cut -c1-400 || true
@@ -135,8 +463,154 @@ jobs:
           for try in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 15; done
           exit 1
 
-      # ---- Melbourne map (about 115 km across), made from the same download as the road data ----
-      # From here on nothing can lose the road data: if any of it fails, last month's map stays.
+      - name: Publish the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: for t in 1 2 3; do gh workflow run deploy-site.yml --ref main && exit 0; sleep 20; done; exit 1
+
+  # ---- Only if the one above didn't get as far as saving: on a fresh machine, without any of the extras.
+  plain:
+    name: 'roads, plain'
+    needs: [map1, map2, map3, map4, map5, map6, map7, map8, roads]
+    if: ${{ !cancelled() && (needs.map1.outputs.ok == '1' || needs.map2.outputs.ok == '1' || needs.map3.outputs.ok == '1' || needs.map4.outputs.ok == '1' || needs.map5.outputs.ok == '1' || needs.map6.outputs.ok == '1' || needs.map7.outputs.ok == '1' || needs.map8.outputs.ok == '1') && needs.roads.outputs.saved != '1' && needs.roads.outputs.short != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    outputs:
+      saved: ${{ steps.save.outcome == 'success' && '1' || '' }}
+      short: ${{ steps.build.outputs.short }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the map from the machine that got it
+        uses: actions/download-artifact@v4
+        with:
+          pattern: victoria-map-*
+          merge-multiple: true
+
+      - name: Install tools
+        run: |
+          ls -lh src.osm.pbf
+          for t in 1 2 3; do sudo apt-get update && sudo apt-get install -y osmium-tool && break; sleep 30; done
+          osmium --version
+          for t in 1 2 3; do pip install osmium && break; sleep 30; done
+          python -c "import osmium"
+
+      - name: Fetch the lists the first try had already read
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: lists
+
+      - name: Keep roads, cut out Victoria
+        run: |
+          osmium tags-filter src.osm.pbf w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,living_street,motorway_link,trunk_link -o streets.osm.pbf
+          # Laneways and malls that have a name ("Little Lithgow Street"): tagged as service roads, so the line above misses them
+          osmium tags-filter src.osm.pbf w/highway=service,pedestrian -o lanes_all.osm.pbf
+          osmium tags-filter lanes_all.osm.pbf w/name -o lanes.osm.pbf
+          osmium merge streets.osm.pbf lanes.osm.pbf -o roads.osm.pbf
+          osmium extract -b 140.9,-39.3,150.1,-33.9 roads.osm.pbf -o victoria.osm.pbf
+          osmium tags-filter victoria.osm.pbf n/highway=traffic_signals n/crossing=traffic_signals n/crossing:signals=yes n/traffic_signals=pedestrian_crossing,pedestrian,crossing -o signals.osm.pbf
+          osmium tags-filter src.osm.pbf n/highway=speed_camera n/enforcement -o cams_all.osm.pbf
+          osmium extract -b 140.9,-39.3,150.1,-33.9 cams_all.osm.pbf -o cameras.osm.pbf
+          osmium tags-filter src.osm.pbf n/place=city,town,suburb,village,hamlet -o places_all.pbf
+          osmium extract -b 140.9,-39.3,150.1,-33.9 places_all.pbf -o places.osm.pbf
+          osmium tags-filter src.osm.pbf n/traffic_calming=bump,hump,table,cushion n/railway=level_crossing n/highway=stop,give_way -o bumps_all.pbf
+          osmium extract -b 140.9,-39.3,150.1,-33.9 bumps_all.pbf -o bumps.osm.pbf
+          osmium tags-filter src.osm.pbf nw/amenity=library,hospital,townhall,university,college,fire_station,fuel nw/tourism=attraction,museum,gallery,zoo,theme_park nw/shop=mall nw/leisure=stadium nw/railway=station -o lm_all.pbf
+          osmium extract -b 140.9,-39.3,150.1,-33.9 lm_all.pbf -o landmarks.osm.pbf
+          # Footpaths and driveways, to tell pedestrian lights from intersections (just the lines, not the points)
+          osmium tags-filter -R src.osm.pbf w/highway=footway,cycleway,path,pedestrian,service,track -o paths.osm.pbf || rm -f paths.osm.pbf
+          # Shops, food, parks, schools and so on, for the place search
+          osmium tags-filter src.osm.pbf nwr/amenity nwr/shop nwr/leisure nwr/tourism nwr/healthcare nwr/craft=winery,brewery nwr/railway=station nwr/natural=beach,peak,cave_entrance nwr/waterway=waterfall nwr/boundary=national_park nwr/landuse=recreation_ground,cemetery,winter_sports nwr/aeroway=aerodrome nwr/office=government -o poi_all.pbf || true
+          osmium extract -b 140.9,-39.3,150.1,-33.9 poi_all.pbf -o pois.osm.pbf || rm -f pois.osm.pbf
+          # Suburb and locality boundaries, so the suburb shown is the one you're really in
+          osmium tags-filter src.osm.pbf r/boundary=administrative -o bounds.osm.pbf || rm -f bounds.osm.pbf
+          ls -lh paths.osm.pbf pois.osm.pbf bounds.osm.pbf || true
+          ls -lh victoria.osm.pbf signals.osm.pbf cameras.osm.pbf places.osm.pbf bumps.osm.pbf landmarks.osm.pbf
+
+      # ---- 1.31: official Victorian data, used to check OpenStreetMap's speed limits and road names (both CC BY 4.0).
+      # Each step may fail on its own: the road data is then built from OpenStreetMap alone, exactly as before.
+      - name: Get Transport Victoria speed zones
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          [ ! -s speedzones.tsv ] || { echo "Already here"; exit 0; }
+          pip install ijson
+          # The file's name changes each month, so ask the open data site for this month's GeoJSON
+          URL=$(curl -sL --fail --retry 3 "https://opendata.transport.vic.gov.au/api/3/action/package_show?id=975b80b9-e530-46e2-80a5-54002765e81a" | python3 -c "import json,sys; r=json.load(sys.stdin)['result']['resources']; r=[x for x in r if (x.get('format') or '').lower() in ('geojson','json') or (x.get('url') or '').lower().endswith('.geojson')]; r.sort(key=lambda x: x.get('last_modified') or x.get('created') or ''); print(r[-1]['url'])")
+          echo "Speed zones: $URL"
+          curl -L --fail --retry 3 --retry-delay 20 -o /tmp/speedzones.geojson "$URL"
+          ls -lh /tmp/speedzones.geojson
+          python build_roads.py --prep-speed /tmp/speedzones.geojson speedzones.tsv
+          rm -f /tmp/speedzones.geojson
+          ls -lh speedzones.tsv
+
+      - name: Get Vicmap road names
+        continue-on-error: true
+        timeout-minutes: 45
+        run: |
+          [ ! -s vicnames.tsv ] || { echo "Already here"; exit 0; }
+          python build_roads.py --get-vicmap vicnames.tsv
+          ls -lh vicnames.tsv
+
+      - name: Build road data
+        id: build
+        env:
+          PLAIN: '1'
+        run: |
+          eval "$GUARD"
+          [ -s speedzones.tsv ] && export SPEEDZONES=speedzones.tsv
+          [ -s vicnames.tsv ] && export VICNAMES=vicnames.tsv
+          RC=0; timeout -k 60 60m python -u build_roads.py victoria.osm.pbf data signals.osm.pbf cameras.osm.pbf places.osm.pbf bumps.osm.pbf landmarks.osm.pbf paths.osm.pbf pois.osm.pbf bounds.osm.pbf || RC=$?
+          [ $RC != 3 ] || echo "short=1" >> "$GITHUB_OUTPUT"      # the new data came short, so last time's stays: a plain build would come short too
+          [ $RC = 0 ] || { echo "The build stopped with code $RC"; exit 1; }
+          cat data/cameras_report.txt; echo; head -40 data/exits_report.txt
+          head -3 data/speed_report.txt 2>/dev/null || echo 'No speed zones this month'; head -3 data/names_report.txt 2>/dev/null || echo 'No road name check this month'
+          head -90 data/sources_report.txt 2>/dev/null | cut -c1-400 || true
+          du -sh data
+
+      - name: Save data to the repo
+        id: save
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data
+          git commit -m "Update Victoria road data" || echo "No changes"
+          # if you upload a file while this is running, fit in behind it
+          for try in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 15; done
+          exit 1
+
+      - name: Say so
+        run: echo "::warning title=A plain build was made::The new map is in, with last time's signs, house numbers and AR scenery, because the full build didn't finish. The app works as usual."
+
+      - name: Publish the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: for t in 1 2 3; do gh workflow run deploy-site.yml --ref main && exit 0; sleep 20; done; exit 1
+
+  # ---- The map pictures, from the same download as the road data. Nothing here can hold up the road data: it's already saved and live.
+  # If any of it fails, last month's map stays.
+  maps:
+    name: maps
+    needs: [map1, map2, map3, map4, map5, map6, map7, map8, roads, plain]
+    if: ${{ !cancelled() && (needs.roads.outputs.saved == '1' || needs.plain.outputs.saved == '1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the map from the machine that got it
+        uses: actions/download-artifact@v4
+        with:
+          pattern: victoria-map-*
+          merge-multiple: true
+
+      - name: Install tools
+        run: |
+          ls -lh src.osm.pbf
+          for t in 1 2 3; do sudo apt-get update && sudo apt-get install -y osmium-tool && break; sleep 30; done
+          osmium --version
+
       - uses: actions/setup-java@v5
         continue-on-error: true
         with:
@@ -176,7 +650,7 @@ jobs:
       # The Melbourne map above doesn't depend on any of this.
       - name: Build the map of the rest of Victoria
         id: vic
-        if: ${{ !cancelled() && steps.save.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 75
         run: |
@@ -257,7 +731,7 @@ jobs:
           done
 
       - name: Publish the site
-        if: ${{ !cancelled() && steps.save.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy-site.yml --ref main
@@ -265,7 +739,7 @@ jobs:
       # The alarm. By now the road data is saved and on its way to the site whatever happened to the maps, so this can't hold
       # anything up. It only turns the run red (GitHub emails you about a red run) when a map couldn't be made or sent up.
       - name: Are the maps new too?
-        if: ${{ !cancelled() && steps.save.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         env:
           MADE: ${{ steps.map.outcome }}
           SENT: ${{ steps.mapup.outcome }}
@@ -283,3 +757,33 @@ jobs:
           check "Melbourne map" "$MADE" "$SENT"
           check "Victoria map" "$VMADE" "$VSENT"
           exit $BAD
+
+  # ---- What went wrong, kept in a branch of its own ("build-log") so it can be read without opening the run. Nothing uses it.
+  why:
+    name: why
+    needs: [map1, map2, map3, map4, map5, map6, map7, map8, buildings, photos, roads, plain, maps]
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Keep the reason
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir out; cd out
+          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" > ../jobs.json
+          {
+            echo "Run $GITHUB_RUN_NUMBER, try $GITHUB_RUN_ATTEMPT, started by $GITHUB_EVENT_NAME, $(TZ=Australia/Melbourne date)"
+            jq -r '.jobs[] | "\(.name): \(.conclusion) (\(.started_at) to \(.completed_at))", (.steps[]? | select(.conclusion != "success" and .conclusion != "skipped") | "    \(.name): \(.conclusion)")' ../jobs.json
+            for id in $(jq -r '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id' ../jobs.json); do
+              echo; echo "======== job $id"
+              gh api "repos/$GH_REPO/actions/jobs/$id/logs" | tail -n 400 | cut -c1-400
+            done
+          } > log.txt 2>&1 || true
+          git init -q -b build-log .
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add log.txt; git commit -q -m "What went wrong in run $GITHUB_RUN_NUMBER"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO.git" build-log
