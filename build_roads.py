@@ -2,6 +2,8 @@ import collections, json, math, os, re, shutil, sys, time
 import osmium
 
 import heapq
+PLAIN_RUN = os.environ.get('PLAIN') == '1'      # the workflow's second try, when the full build couldn't finish: the new map, and last time's everything else
+if PLAIN_RUN: os.environ['NO_FETCH'] = os.environ['NO_PIP'] = '1'
 # ==== official Victorian data (1.31) begin ====
 # Two optional sources, both from the Victorian Government and both CC BY 4.0. Neither is shipped in the app: they're only used
 # here, at build time, to check what OpenStreetMap says.
@@ -355,10 +357,20 @@ def net_get(u, tries=3, wait=15, timeout=60, quiet=False, none404=False):
         if u.startswith(a):
             u = b + u[len(a):]
     for t_ in range(tries):
+        if secs_left() < 1:
+            NET_WHY[0] = 'the time for this build is used up'; return None
         try:
             rq = urllib.request.Request(u, headers={'User-Agent': 'heading-roads-build', 'Accept-Encoding': 'gzip'})
-            with urllib.request.urlopen(rq, timeout=timeout) as r:
-                d = r.read()
+            end = time.time() + secs_left(max(300, 4 * timeout))      # `timeout` is for silence only: a server that sends a few bytes now and then would go on for ever
+            with urllib.request.urlopen(rq, timeout=min(timeout, max(5, secs_left()))) as r:
+                d = []
+                while True:
+                    b_ = r.read(1 << 20)
+                    if not b_: break
+                    d.append(b_)
+                    if time.time() > end: raise TimeoutError('too slow')
+                if r.length: raise IOError('cut short')
+                d = b''.join(d)
             return gzip.decompress(d) if d[:2] == b'\x1f\x8b' and not u.split('?')[0].endswith('.gz') else d
         except urllib.error.HTTPError as e:
             if none404 and e.code in (204, 404): return b''      # nothing there, rather than something wrong
@@ -371,8 +383,59 @@ def net_get(u, tries=3, wait=15, timeout=60, quiet=False, none404=False):
             err = e; NET_WHY[0] = str(e)[:90]
         if not quiet: print('  try %d failed: %s' % (t_ + 1, str(err)[:160]), flush=True)
         if t_ + 1 < tries:
-            time.sleep(wait * (t_ + 1))
+            time.sleep(min(wait * (t_ + 1), secs_left()))
     return None
+def net_keep(u, tries=3, wait=5, timeout=60):
+    """As net_get (quiet, and b'' for nothing there), for thousands of small pieces from one server: each worker keeps its line open
+    instead of opening a new one for every piece, which can use up all the connections a machine has."""
+    import gzip, http.client, urllib.parse, urllib.request
+    if os.environ.get('NO_FETCH') == '1': return None
+    v = u
+    for a, b in _SWAP.items():
+        if v.startswith(a): v = b + v[len(a):]
+    q = urllib.parse.urlsplit(v)
+    if q.scheme in urllib.request.getproxies() and not urllib.request.proxy_bypass(q.hostname): return net_get(u, tries, wait, timeout, True, True)
+    if not hasattr(_LINES, 'c'): _LINES.c = {}
+    k, t_ = (q.scheme, q.netloc), 0
+    while t_ < tries:
+        if secs_left() < 1:
+            NET_WHY[0] = 'the time for this build is used up'; return None
+        c = _LINES.c.pop(k, None); used = c is not None; end = time.time() + 4 * timeout
+        try:
+            if c is None: c = (http.client.HTTPSConnection if q.scheme == 'https' else http.client.HTTPConnection)(q.netloc, timeout=timeout)
+            c.request('GET', (q.path or '/') + ('?' + q.query if q.query else ''), headers={'User-Agent': 'heading-roads-build', 'Accept-Encoding': 'gzip'})
+            r = c.getresponse(); d = []
+            while True:
+                b_ = r.read(1 << 18)
+                if not b_: break
+                d.append(b_)
+                if time.time() > end: raise TimeoutError('too slow')
+            if r.length: raise IOError('cut short')
+            d = b''.join(d); s_ = r.status
+            if r.will_close: c.close()
+            else: _LINES.c[k] = c
+        except Exception as e:
+            try: c.close()
+            except Exception: pass
+            if used: continue            # a line that had been closed meanwhile: a new one, straight away
+            NET_WHY[0] = str(e)[:90]; t_ += 1
+            if t_ < tries: time.sleep(min(wait * t_, secs_left()))
+            continue
+        if s_ == 200: return gzip.decompress(d) if d[:2] == b'\x1f\x8b' else d
+        if s_ in (204, 404): return b''
+        if s_ in (301, 302, 303, 307, 308): return net_get(u, tries, wait, timeout, True, True)
+        NET_WHY[0] = 'the answer was %d' % s_; t_ += 1
+        if s_ in (400, 401, 403, 410): return None
+        if t_ < tries: time.sleep(min(wait * t_, secs_left()))
+    return None
+import threading
+_LINES = threading.local()
+# One clock for the whole build. Every list read over the internet has its own limit, but added up they came to more than the
+# six hours GitHub allows, and a build that's cut off saves nothing. Past this time nothing more is asked for: what's missing
+# stays as it was last time.
+T00, BUDGET = time.time(), int(os.environ.get('BUILD_LIMIT_S') or 8400)
+def secs_left(want=10 ** 9, keep=0):     # seconds this step may still take, leaving `keep` for what comes after it
+    return max(0, min(want, T00 + BUDGET - keep - time.time()))
 NET_WHY = ['']         # why the last thing that couldn't be had was refused
 def net_json(u, **k):
     d = net_get(u, **k)
@@ -519,6 +582,247 @@ LMARKS = sys.argv[7] if len(sys.argv) > 7 else None
 BOUNDS = sys.argv[10] if len(sys.argv) > 10 else None   # suburb and locality boundaries
 PATHS = sys.argv[8] if len(sys.argv) > 8 else None    # footpaths and driveways: used to tell what kind of lights a set is
 POIS = sys.argv[9] if len(sys.argv) > 9 else None     # shops, parks, schools and so on, for the place search
+# ==== 1.54: signs and road markings seen in street photos (Mapillary), read once and used for several things ====
+KEPT = {}               # last month's copies, read before the data folder is cleared
+def old_json(name):
+    try:
+        with open(os.path.join(OUT, name), encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return None
+_off = old_json('official.json') or {}
+def mvt_points(d, want):
+    """The points of a vector map tile: [(x 0-1, y 0-1, fields)]. Just enough of the format for signs."""
+    def rd(b):          # one message: field number -> values
+        i, out = 0, []
+        def vi():
+            nonlocal i
+            r = s = 0
+            while True:
+                c = b[i]; i += 1; r |= (c & 127) << s; s += 7
+                if c < 128: return r
+        while i < len(b):
+            t = vi(); w = t & 7
+            if w == 0: v = vi()
+            elif w == 2: l = vi(); v = b[i:i + l]; i += l
+            elif w == 1: v = b[i:i + 8]; i += 8
+            elif w == 5: v = b[i:i + 4]; i += 4
+            else: return out
+            out.append((t >> 3, v))
+        return out
+    def ints(b):
+        i, o = 0, []
+        while i < len(b):
+            r = s = 0
+            while True:
+                c = b[i]; i += 1; r |= (c & 127) << s; s += 7
+                if c < 128: break
+            o.append(r)
+        return o
+    out = []
+    for fn, lay in rd(d):
+        if fn != 3: continue
+        keys, vals, feats, ext = [], [], [], 4096
+        for k, v in rd(lay):
+            if k == 3: keys.append(v.decode('utf-8', 'replace'))
+            elif k == 4:
+                x = rd(v); vals.append(x and (x[0][1].decode('utf-8', 'replace') if isinstance(x[0][1], bytes) and x[0][0] == 1 else x[0][1]))
+            elif k == 2: feats.append(v)
+            elif k == 5: ext = v
+        for f in feats:
+            tg = geo = None; ty = 0
+            for k, v in rd(f):
+                if k == 2: tg = ints(v)
+                elif k == 4: geo = ints(v)
+                elif k == 3: ty = v
+            if ty != 1 or not geo or not tg: continue
+            p = {keys[tg[i]]: vals[tg[i + 1]] for i in range(0, len(tg) - 1, 2) if tg[i] < len(keys) and tg[i + 1] < len(vals)}
+            if not want(p): continue
+            z = lambda v: (v >> 1) ^ -(v & 1)
+            if len(geo) >= 3: out.append((z(geo[1]) / ext, z(geo[2]) / ext, p))
+    return out
+HUMP = re.compile(r'bump|hump', re.I)
+def pzip(P):            # places as letters, in order, about 1 m steps
+    r, pa, po = [], 0, 0
+    for a, o in sorted({(int(round(q[0] * 1e5)), int(round(q[1] * 1e5))) for q in P}):
+        for v in (a - pa, o - po):
+            v = ~(v << 1) if v < 0 else v << 1
+            while v >= 32: r.append(chr((32 | (v & 31)) + 63)); v >>= 5
+            r.append(chr(v + 63))
+        pa, po = a, o
+    return ''.join(r)
+def punzip(s):
+    out, i, a, o = [], 0, 0, 0
+    while i < len(s or ''):
+        d = []
+        for _ in (0, 1):
+            r = sh = 0
+            while True:
+                c = ord(s[i]) - 63; i += 1; r |= (c & 31) << sh; sh += 5
+                if c < 32: break
+            d.append(~(r >> 1) if r & 1 else r >> 1)
+        a += d[0]; o += d[1]; out.append((a / 1e5, o / 1e5))
+    return out
+PH, PHAT = {}, [0]      # what's in the photos: 'hump', 'stop', 'give', 'zebra', 'lamp', 'signal', 'limit 60 2023' -> places
+def photo_kind(v, p):   # what a sign or a marking is to us
+    if HUMP.search(v): return 'hump'
+    if v.startswith('regulatory--stop--'): return 'stop'
+    if v.startswith('regulatory--yield--'): return 'give'
+    m = re.match(r'regulatory--maximum-speed-limit-(\d+)--', v)
+    if m and int(m.group(1)) % 10 == 0 and 40 <= int(m.group(1)) <= 110:
+        try:
+            t = float(p.get('last_seen_at') or 0); y = time.gmtime(t / 1000 if t > 1e11 else t).tm_year
+        except Exception:
+            y = 1970
+        return 'limit %s %d' % (m.group(1), y)
+    if v == 'marking--discrete--crosswalk-zebra': return 'zebra'
+    if v == 'object--street-light': return 'lamp'
+    if v.startswith('object--traffic-light--general'): return 'signal'
+    return None
+def photo_read():
+    """Everything of use in Mapillary's signs and objects near Victoria's roads. Not read again for 20 days."""
+    was = _off.get('photo_at') or 0
+    if os.environ.get('PHOTO_FILE') is not None:        # read by another machine, with --get-photos
+        try:
+            with open(os.environ['PHOTO_FILE'], encoding='utf-8') as f: d = json.load(f)
+            PH.update({k: punzip(v) for k, v in d['photo'].items()}); PHAT[0] = d['at']
+            for x in d['say']: SRC_REPORT.append(x); print(x, flush=True)
+        except Exception as e:
+            PH.update({k: punzip(v) for k, v in (_off.get('photo') or ({'hump': pzip(_off['humps'])} if _off.get('humps') else {})).items()}); PHAT[0] = was
+            src_say('Street photos: nothing came from the machine that reads them (%s), so %s' % (type(e).__name__, "last time's are used" if PH else 'none'))
+        return
+    if _off.get('photo') and time.time() - was < 20 * 86400:
+        PH.update({k: punzip(s) for k, s in _off['photo'].items()}); PHAT[0] = was
+        src_say('Street photos: last time\'s used again, %.0f days old: %s' % ((time.time() - was) / 86400, ', '.join('%s %d' % (k, len(v)) for k, v in sorted(PH.items()) if k[:5] != 'limit'))); return
+    old = {k: punzip(s) for k, s in (_off.get('photo') or {}).items()}
+    if not old and _off.get('humps'): old['hump'] = [tuple(q) for q in _off['humps']]
+    tok = (os.environ.get('MAPILLARY_TOKEN') or '').strip()
+    if not tok:
+        PH.update(old); src_say('Street photos: no MAPILLARY_TOKEN set, so ' + ('last time\'s are used' if old else 'none')); return
+    from concurrent.futures import ThreadPoolExecutor
+    cnt = collections.Counter(); n = 16384
+    for W in WAYS:
+        f = W[4]
+        for i in range(0, len(f), 2): cnt[(int((f[i + 1] + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(f[i]))) / math.pi) / 2 * n))] += 1
+    # 50,000 map pieces a day are allowed: the signs first, then the objects where there were most signs
+    CAP1, CAP2 = 39000, 10000; t0, lim = time.time(), secs_left(int(os.environ.get('PHOTO_LIMIT_S') or 3000), 4200)
+    got, full, st, out, vals = {}, True, collections.Counter(), collections.defaultdict(set), collections.Counter()
+    def run(kind, T):
+        nonlocal full
+        row = [0]
+        def one(t):
+            if row[0] > 160 or time.time() - t0 > lim: st['not asked'] += 1; return
+            d = net_keep('https://tiles.mapillary.com/maps/vtp/%s/2/14/%d/%d?access_token=%s' % (kind, t[0], t[1], tok), tries=2, wait=4, timeout=30)
+            if d is None: st['failed'] += 1; row[0] += 1; return
+            row[0] = 0; st['read'] += 1; m = 0
+            try:
+                seen = [0]
+                def ours(p):        # counted, but only kept if it's something we use: a piece of the city has tens of thousands of others
+                    seen[0] += 1; return photo_kind(str(p.get('value') or ''), p)
+                P_ = mvt_points(d, ours); m = seen[0]
+                for x, y, p in P_:
+                    v = str(p.get('value') or ''); k = photo_kind(v, p)
+                    lo = (t[0] + x) / n * 360 - 180; la = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (t[1] + y) / n))))
+                    out[k].add((round(la, 5), round(lo, 5))); vals[v] += 1
+            except Exception:
+                st['unreadable'] += 1
+            if m: got[t] = got.get(t, 0) + m
+        b4 = st['read']
+        with ThreadPoolExecutor(16) as ex: list(ex.map(one, T))
+        if st['read'] - b4 < 0.97 * len(T): full = False
+    T1 = [t for t, _ in cnt.most_common(CAP1)]; run('mly_map_feature_traffic_sign', T1)
+    T2 = [t for t, _ in sorted(got.items(), key=lambda q: (-q[1], q[0]))[:CAP2]]; run('mly_map_feature_point', T2)
+    src_say('Street photos: %d + %d map pieces (%s), %.0f s. %s' % (len(T1), len(T2), ', '.join('%s %d' % x for x in st.items()), time.time() - t0, ', '.join('%s %d' % (k, len(v)) for k, v in sorted(out.items()) if k[:5] != 'limit')) + (' (%s)' % NET_WHY[0] if st['failed'] else ''))
+    SRC_REPORT.append('  seen: ' + ', '.join('%s %d' % x for x in vals.most_common(24)))
+    if not full:        # not all of it could be read: what there is, with last time's, and it's asked for again next time
+        for k, v in old.items(): out[k] |= set(v)
+    PH.update({k: sorted(v) for k, v in out.items() if v}); PHAT[0] = int(time.time()) if full else 0
+VICB = ((140.95, -38.95, 144.0, -33.95), (144.0, -39.2, 147.9, -35.7), (147.9, -38.4, 150.05, -36.05))     # Victoria in three pieces, without Canberra
+def get_buildings(out):
+    """python build_roads.py --get-buildings data buildings.parquet: Overture Maps' buildings in Victoria (ODbL), on a machine of its own.
+    Their own reader unpacks hundreds of thousands of buildings at a time, with every detail of each, to find the ones asked for. That took
+    so much memory that the whole machine went down with the road data. Here the file's index says which slices touch Victoria, only
+    those are read, a few thousand buildings at a time, and only the five details the AR view uses."""
+    import resource, subprocess, threading, warnings
+    from concurrent.futures import ThreadPoolExecutor
+    t0, now, at = time.time(), time.time(), (_off.get('w') or {}).get('buildings') or 0; od = os.path.join(OUT, 'c', 'w')
+    if now - at < 78 * 86400 and os.path.isdir(od) and any('"b"' in open(os.path.join(od, f), encoding='utf-8').read() for f in os.listdir(od)):
+        print('Buildings: last time\'s are %.0f days old, so they\'re used again' % ((now - at) / 86400)); return
+    if os.environ.get('NO_PIP') != '1':
+        for v in (['overturemaps==2.2.1', 'pyarrow==27.0.0', 'numpy'], ['overturemaps', 'pyarrow', 'numpy']):
+            if not subprocess.run([sys.executable, '-m', 'pip', 'install', '-q'] + v + (['--break-system-packages'] if sys.version_info >= (3, 11) else [])).returncode: break
+    import numpy as np, pyarrow as pa, pyarrow.parquet as pq
+    test = os.environ.get('OV_TEST_DIR')        # only for testing: a folder of files instead
+    if test:
+        from pyarrow import fs
+        FS, P = fs.LocalFileSystem(), [os.path.join(test, f) for f in sorted(os.listdir(test))]
+    else:
+        from overturemaps import core
+        W = getattr(core, 'StacIndexWarning', None)
+        if W: warnings.filterwarnings('error', category=W)      # without its index it would go through the whole world's
+        rel = core.get_latest_release(); print('Overture release', rel, flush=True); P = set()
+        for bb in VICB: P |= set(core._get_files_from_stac(core.type_theme_map['building'], 'building', core._coerce_bbox(bb), rel) or [])
+        FS, P = core._s3_filesystem(20, 120), sorted(P)
+    J, rows, every = [], 0, 0
+    for p in P:
+        md = pq.read_metadata(p, filesystem=FS); I = []
+        leaf = {md.row_group(0).column(j).path_in_schema: j for j in range(md.num_columns)} if md.num_row_groups else {}
+        for i in range(md.num_row_groups):
+            g = md.row_group(i); st = {}; every += 1
+            for k in ('xmin', 'xmax', 'ymin', 'ymax'):
+                q = g.column(leaf['bbox.' + k]).statistics
+                if q is not None and q.has_min_max: st[k] = (q.min, q.max)
+            if len(st) < 4 or any(st['xmin'][0] < b[2] and st['xmax'][1] > b[0] and st['ymin'][0] < b[3] and st['ymax'][1] > b[1] for b in VICB): I.append(i); rows += g.num_rows
+        if I: J.append((p, I))
+    print('%d files, %d of %d slices touch Victoria, %d buildings in them' % (len(P), sum(len(I) for _, I in J), every, rows), flush=True)
+    WANT = ['bbox', 'height', 'num_floors', 'is_underground', 'geometry']; lk, n, bad, w = threading.Lock(), [0, 0], [], [None]; lim = int(os.environ.get('OVERTURE_LIMIT_S') or 2400)
+    def tidy(b):        # only those in Victoria, always the same five columns
+        T = b.schema.names; x = b.column(T.index('bbox')); f = lambda k: np.asarray(x.field(k).to_numpy(zero_copy_only=False), dtype=np.float64)
+        X = {k: f(k) for k in ('xmin', 'xmax', 'ymin', 'ymax')}; ok = np.zeros(b.num_rows, bool)
+        for q in VICB: ok |= (X['xmin'] < q[2]) & (X['xmax'] > q[0]) & (X['ymin'] < q[3]) & (X['ymax'] > q[1])
+        i = np.nonzero(ok)[0]
+        if not len(i): return None
+        t = b.take(pa.array(i)); num = lambda k: pa.array(np.nan_to_num(np.asarray(t.column(T.index(k)).cast(pa.float64()).to_numpy(zero_copy_only=False), dtype=np.float64)) if k in T else np.zeros(len(i)))
+        g = t.column(T.index('geometry')); g = getattr(g, 'storage', g).cast(pa.binary())
+        u = pa.array([bool(v) for v in t.column(T.index('is_underground')).to_pylist()] if 'is_underground' in T else [False] * len(i), pa.bool_())
+        return pa.Table.from_arrays([pa.StructArray.from_arrays([pa.array(X[k][i]) for k in X], list(X)), num('height'), num('num_floors'), u, g], names=WANT)
+    def one(job):
+        p, I = job
+        for i in I:
+            for t_ in range(4):
+                if time.time() - t0 > lim: bad.append('out of time')
+                if bad: return
+                try:
+                    got = []
+                    with pq.ParquetFile(p, filesystem=FS) as F:
+                        for b in F.iter_batches(8192, row_groups=[i], columns=[c for c in WANT if c in F.schema_arrow.names], use_threads=False):
+                            b = tidy(b); n[1] += 0 if b is None else 1
+                            if b is not None: got.append(b)
+                    with lk:
+                        for b in got:
+                            if w[0] is None: w[0] = pq.ParquetWriter(out + '.part', b.schema, compression='zstd')
+                            w[0].write_table(b); n[0] += len(b)
+                    break
+                except Exception as e:
+                    print('  a slice failed (try %d): %s' % (t_ + 1, str(e)[:200]), flush=True)
+                    if t_ == 3: bad.append(str(e)[:200])
+                    else: time.sleep(5 * (t_ + 1))
+    J = [(p, [i]) for p, I in J for i in I]
+    with ThreadPoolExecutor(3) as ex: list(ex.map(one, J))
+    if w[0]: w[0].close()
+    top = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576
+    if bad or n[0] < 1000: raise SystemExit('Buildings: %s, %d read, %.0f s, %.1f GB at most' % (bad[:1] or 'too few', n[0], time.time() - t0, top))
+    os.replace(out + '.part', out); print('Buildings: %d in Victoria, %.0f MB, %.0f s, %.1f GB at most' % (n[0], os.path.getsize(out) / 1e6, time.time() - t0, top), flush=True)
+if len(sys.argv) > 3 and sys.argv[1] == '--get-buildings':
+    get_buildings(sys.argv[3]); sys.exit(0)
+if len(sys.argv) > 3 and sys.argv[1] == '--get-photos':     # python build_roads.py --get-photos data photos.json: the street photos near the roads as they were last time
+    WAYS = []
+    for f_ in sorted(os.listdir(os.path.join(OUT, 'c'))):
+        d_ = old_json('c/' + f_) if re.match(r'\d+_\d+\.json$', f_) else None
+        if d_: WAYS += [[None, 0, '', 0, w_[2]] for w_ in d_['m']] + [[None, 0, '', 0, w_[1]] for w_ in d_['s']]
+    photo_read()
+    with open(sys.argv[3], 'w', encoding='utf-8') as f_: json.dump({'photo': {k_: pzip(v_) for k_, v_ in PH.items()}, 'at': PHAT[0], 'say': SRC_REPORT}, f_, ensure_ascii=False)
+    sys.exit(0)
 RC = re.compile(r'^[A-Za-z]{0,3}\s?\d{1,3}[A-Za-z]?(\s*[;,/]\s*[A-Za-z]{0,3}\s?\d{1,3}[A-Za-z]?)*$')   # route numbers like 46, M80, B37
 CARRD = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street'}
 MAJOR = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary'}
@@ -1097,66 +1401,6 @@ def speed_signs():
         h = s[7] if abs(diff(s[7], into)) <= 90 else (s[7] + 180) % 360
         CSIGNS.append([round(s[0], 5), round(s[1], 5), s[2], int(round(h)) % 360, WAYS[s[6]][0]])
     src_say('Speed signs: %d kept where the limit changes, in %.0f s' % (len(CSIGNS), time.time() - t0))
-# ==== 1.54: signs and road markings seen in street photos (Mapillary), read once and used for several things ====
-KEPT = {}               # last month's copies, read before the data folder is cleared
-def old_json(name):
-    try:
-        with open(os.path.join(OUT, name), encoding='utf-8') as f:
-            return json.load(f)
-    except Exception:
-        return None
-_off = old_json('official.json') or {}
-def mvt_points(d, want):
-    """The points of a vector map tile: [(x 0-1, y 0-1, fields)]. Just enough of the format for signs."""
-    def rd(b):          # one message: field number -> values
-        i, out = 0, []
-        def vi():
-            nonlocal i
-            r = s = 0
-            while True:
-                c = b[i]; i += 1; r |= (c & 127) << s; s += 7
-                if c < 128: return r
-        while i < len(b):
-            t = vi(); w = t & 7
-            if w == 0: v = vi()
-            elif w == 2: l = vi(); v = b[i:i + l]; i += l
-            elif w == 1: v = b[i:i + 8]; i += 8
-            elif w == 5: v = b[i:i + 4]; i += 4
-            else: return out
-            out.append((t >> 3, v))
-        return out
-    def ints(b):
-        i, o = 0, []
-        while i < len(b):
-            r = s = 0
-            while True:
-                c = b[i]; i += 1; r |= (c & 127) << s; s += 7
-                if c < 128: break
-            o.append(r)
-        return o
-    out = []
-    for fn, lay in rd(d):
-        if fn != 3: continue
-        keys, vals, feats, ext = [], [], [], 4096
-        for k, v in rd(lay):
-            if k == 3: keys.append(v.decode('utf-8', 'replace'))
-            elif k == 4:
-                x = rd(v); vals.append(x and (x[0][1].decode('utf-8', 'replace') if isinstance(x[0][1], bytes) and x[0][0] == 1 else x[0][1]))
-            elif k == 2: feats.append(v)
-            elif k == 5: ext = v
-        for f in feats:
-            tg = geo = None; ty = 0
-            for k, v in rd(f):
-                if k == 2: tg = ints(v)
-                elif k == 4: geo = ints(v)
-                elif k == 3: ty = v
-            if ty != 1 or not geo or not tg: continue
-            p = {keys[tg[i]]: vals[tg[i + 1]] for i in range(0, len(tg) - 1, 2) if tg[i] < len(keys) and tg[i + 1] < len(vals)}
-            if not want(p): continue
-            z = lambda v: (v >> 1) ^ -(v & 1)
-            if len(geo) >= 3: out.append((z(geo[1]) / ext, z(geo[2]) / ext, p))
-    return out
-HUMP = re.compile(r'bump|hump', re.I)
 def raw_filter(out, keys):
     raw = os.environ.get('RAWOSM', 'src.osm.pbf')
     if not os.path.exists(raw):
@@ -1164,89 +1408,6 @@ def raw_filter(out, keys):
     import subprocess
     subprocess.run(['osmium', 'tags-filter', raw] + keys + ['-o', out, '--overwrite'], check=True)
     return True
-def pzip(P):            # places as letters, in order, about 1 m steps
-    r, pa, po = [], 0, 0
-    for a, o in sorted({(int(round(q[0] * 1e5)), int(round(q[1] * 1e5))) for q in P}):
-        for v in (a - pa, o - po):
-            v = ~(v << 1) if v < 0 else v << 1
-            while v >= 32: r.append(chr((32 | (v & 31)) + 63)); v >>= 5
-            r.append(chr(v + 63))
-        pa, po = a, o
-    return ''.join(r)
-def punzip(s):
-    out, i, a, o = [], 0, 0, 0
-    while i < len(s or ''):
-        d = []
-        for _ in (0, 1):
-            r = sh = 0
-            while True:
-                c = ord(s[i]) - 63; i += 1; r |= (c & 31) << sh; sh += 5
-                if c < 32: break
-            d.append(~(r >> 1) if r & 1 else r >> 1)
-        a += d[0]; o += d[1]; out.append((a / 1e5, o / 1e5))
-    return out
-PH, PHAT = {}, [0]      # what's in the photos: 'hump', 'stop', 'give', 'zebra', 'lamp', 'signal', 'limit 60 2023' -> places
-def photo_kind(v, p):   # what a sign or a marking is to us
-    if HUMP.search(v): return 'hump'
-    if v.startswith('regulatory--stop--'): return 'stop'
-    if v.startswith('regulatory--yield--'): return 'give'
-    m = re.match(r'regulatory--maximum-speed-limit-(\d+)--', v)
-    if m and int(m.group(1)) % 10 == 0 and 40 <= int(m.group(1)) <= 110:
-        try:
-            t = float(p.get('last_seen_at') or 0); y = time.gmtime(t / 1000 if t > 1e11 else t).tm_year
-        except Exception:
-            y = 1970
-        return 'limit %s %d' % (m.group(1), y)
-    if v == 'marking--discrete--crosswalk-zebra': return 'zebra'
-    if v == 'object--street-light': return 'lamp'
-    if v.startswith('object--traffic-light--general'): return 'signal'
-    return None
-def photo_read():
-    """Everything of use in Mapillary's signs and objects near Victoria's roads. Not read again for 20 days."""
-    was = _off.get('photo_at') or 0
-    if _off.get('photo') and time.time() - was < 20 * 86400:
-        PH.update({k: punzip(s) for k, s in _off['photo'].items()}); PHAT[0] = was
-        src_say('Street photos: last time\'s used again, %.0f days old: %s' % ((time.time() - was) / 86400, ', '.join('%s %d' % (k, len(v)) for k, v in sorted(PH.items()) if k[:5] != 'limit'))); return
-    old = {k: punzip(s) for k, s in (_off.get('photo') or {}).items()}
-    if not old and _off.get('humps'): old['hump'] = [tuple(q) for q in _off['humps']]
-    tok = (os.environ.get('MAPILLARY_TOKEN') or '').strip()
-    if not tok:
-        PH.update(old); src_say('Street photos: no MAPILLARY_TOKEN set, so ' + ('last time\'s are used' if old else 'none')); return
-    from concurrent.futures import ThreadPoolExecutor
-    cnt = collections.Counter(); n = 16384
-    for W in WAYS:
-        f = W[4]
-        for i in range(0, len(f), 2): cnt[(int((f[i + 1] + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(f[i]))) / math.pi) / 2 * n))] += 1
-    # 50,000 map pieces a day are allowed: the signs first, then the objects where there were most signs
-    CAP1, CAP2 = 39000, 10000; t0, lim = time.time(), int(os.environ.get('PHOTO_LIMIT_S') or 3600)
-    got, full, st, out, vals = {}, True, collections.Counter(), collections.defaultdict(set), collections.Counter()
-    def run(kind, T):
-        nonlocal full
-        row = [0]
-        def one(t):
-            if row[0] > 160 or time.time() - t0 > lim: st['not asked'] += 1; return
-            d = net_get('https://tiles.mapillary.com/maps/vtp/%s/2/14/%d/%d?access_token=%s' % (kind, t[0], t[1], tok), tries=2, wait=4, timeout=30, quiet=True, none404=True)
-            if d is None: st['failed'] += 1; row[0] += 1; return
-            row[0] = 0; st['read'] += 1; m = 0
-            try:
-                for x, y, p in mvt_points(d, lambda p: True):
-                    v = str(p.get('value') or ''); m += 1; k = photo_kind(v, p)
-                    if not k: continue
-                    lo = (t[0] + x) / n * 360 - 180; la = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (t[1] + y) / n))))
-                    out[k].add((round(la, 5), round(lo, 5))); vals[v] += 1
-            except Exception:
-                st['unreadable'] += 1
-            if m: got[t] = got.get(t, 0) + m
-        b4 = st['read']
-        with ThreadPoolExecutor(16) as ex: list(ex.map(one, T))
-        if st['read'] - b4 < 0.97 * len(T): full = False
-    T1 = [t for t, _ in cnt.most_common(CAP1)]; run('mly_map_feature_traffic_sign', T1)
-    T2 = [t for t, _ in sorted(got.items(), key=lambda q: (-q[1], q[0]))[:CAP2]]; run('mly_map_feature_point', T2)
-    src_say('Street photos: %d + %d map pieces (%s), %.0f s. %s' % (len(T1), len(T2), ', '.join('%s %d' % x for x in st.items()), time.time() - t0, ', '.join('%s %d' % (k, len(v)) for k, v in sorted(out.items()) if k[:5] != 'limit')) + (' (%s)' % NET_WHY[0] if st['failed'] else ''))
-    SRC_REPORT.append('  seen: ' + ', '.join('%s %d' % x for x in vals.most_common(24)))
-    if not full:        # not all of it could be read: what there is, with last time's, and it's asked for again next time
-        for k, v in old.items(): out[k] |= set(v)
-    PH.update({k: sorted(v) for k, v in out.items() if v}); PHAT[0] = int(time.time()) if full else 0
 PLIM = Near200()        # speed limit signs in the photos, each on its road: (limit, the year it was last seen, road)
 def photo_limits():
     n = 0
@@ -3798,7 +3959,7 @@ def add_numbers():
     if how is None:
         src_say('House numbers: the server didn\'t give one square at a time, so ' + ('last month\'s are kept' if HN else 'none this month')); return
     size, st, tot = 5000, collections.Counter(), [0]
-    lim = int(os.environ.get('NUMBERS_LIMIT_S') or (4500 if len(HN) < 0.9 * len(dense) else 1500))
+    lim = secs_left(int(os.environ.get('NUMBERS_LIMIT_S') or (4500 if len(HN) < 0.9 * len(dense) else 1200)))
     ks = lambda k: '%d_%d' % k
     order = sorted(dense, key=lambda k: (ages.get(ks(k), 0) if ks(k) in HN else 0))        # the ones never had first, busiest first, then the oldest
     order = [k for k in order if ks(k) not in HN or now - ages.get(ks(k), 0) > 20]
@@ -4214,20 +4375,11 @@ def pack2(np, K, M):    # {small square: letters}
     if not len(K): return {}
     o = np.lexsort(tuple(M[:, i] for i in range(M.shape[1] - 1, -1, -1)) + (K,)); K, M = K[o], M[o]; u, at = np.unique(K, return_index=True); at = list(at) + [len(K)]
     return {(int(k) // 100000, int(k) % 100000): M[at[i]:at[i + 1]].tobytes().decode('ascii') for i, k in enumerate(u)}
-VICB = ((140.95, -38.95, 144.0, -33.95), (144.0, -39.2, 147.9, -35.7), (147.9, -38.4, 150.05, -36.05))     # Victoria in three pieces, without Canberra
-def ov_batches():       # buildings from Overture Maps (ODbL): OpenStreetMap's with those found on aerial photos
-    src = os.environ.get('OVERTURE_TEST')
-    if src:
-        import pyarrow.parquet as pq
-        for b in pq.ParquetFile(src).iter_batches(20000): yield b
-        return
-    need('pyarrow', 'overturemaps')
-    from overturemaps import core
-    rel = core.get_latest_release(); SRC_REPORT.append('  Overture release ' + str(rel))
-    for bb in VICB:
-        rd = core.record_batch_reader('building', bb, rel)
-        if rd is None: raise RuntimeError('no reader')
-        for b in rd: yield b
+def ov_batches():       # buildings from Overture Maps (ODbL): OpenStreetMap's with those found on aerial photos. Another machine fetches them, with --get-buildings
+    src = os.environ.get('OVERTURE_TEST') or os.environ.get('BUILDINGS_FILE') or 'buildings.parquet'
+    if not os.path.exists(src): raise RuntimeError('nothing came from the machine that reads them')
+    need('pyarrow'); import pyarrow.parquet as pq
+    for b in pq.ParquetFile(src).iter_batches(20000): yield b
 def town_buildings(np, sh):
     """The City of Melbourne's own outlines with measured heights: towers and what they stand on are separate."""
     fs = com_list('2023-building-footprints'); G, H = [], []
@@ -4304,7 +4456,7 @@ def trees(np, RN):
         mx = int(low_keys(top['features'][0]['attributes'])['objectid'])
     except Exception:
         raise RuntimeError('the layer answers %s' % (json.dumps(top)[:200] if top else NET_WHY[0]))
-    PG = 10000; st, K, M = collections.Counter(), [], []; lim = int(os.environ.get('TREE_LIMIT_S') or 4200)
+    PG = 10000; st, K, M = collections.Counter(), [], []; lim = secs_left(int(os.environ.get('TREE_LIMIT_S') or 1500), 1800)
     import threading
     lk = threading.Lock()
     def one(lo_):
@@ -4354,7 +4506,21 @@ class TurnLanes(osmium.SimpleHandler):      # the arrows painted in each lane, f
             if not 1 <= len(c) <= 9 or not c.strip('0') or L < 14: continue
             Q = P[::-1] if back else P
             self.out.append([round(Q[-1][0], 5), round(Q[-1][1], 5), int(round(brg(*Q[-2], *Q[-1]))) % 360, c, int(min(250, L))])
+def keep_world():       # last time's scenery, as it is
+    od = os.path.join(OUT, 'c', 'w')
+    for f in (os.listdir(od) if os.path.isdir(od) else ()):
+        try:
+            fx, fy = (int(v) for v in f[:-5].split('_'))
+            with open(os.path.join(od, f), encoding='utf-8') as g: t = g.read()
+            json.loads(t)
+        except Exception:
+            continue
+        if (fx // 4, fy // 4) in cells: WT[f[:-5]] = t; WHAS.setdefault((fx // 4, fy // 4), []).append(fx % 4 + 4 * (fy % 4))
+    for v in WHAS.values(): v.sort()
+    if _off.get('w'): OFFICIAL['w'] = _off['w']
+    src_say('AR scenery: last time\'s %d files' % len(WT))
 def add_world():
+    if PLAIN_RUN: return keep_world()
     if os.environ.get('NO_WORLD') == '1': return
     np, = need('numpy'); t0 = time.time(); RN = RoadNear(np); print('  distance to roads ready in %.0f s' % (time.time() - t0), flush=True)
     A = _off.get('w') or {}; now = int(time.time()); at = dict(A); old = {}
@@ -4379,6 +4545,7 @@ def add_world():
             try:
                 got = fn()
             except Exception as e:        # a dropped line half way: once more from the start
+                if name == 'buildings' or secs_left() < 2700: raise
                 print('  AR %s: %s. Trying again' % (name, str(e)[:160]), flush=True); time.sleep(float(os.environ.get('RETRY_S') or 30)); got = fn()
             for w_, D in zip(whats, got):
                 for k, v in D.items(): put(k, w_, v)
@@ -4457,11 +4624,11 @@ def ground(np, LA, LO):
         src_say('Hills: no picture reader, so the older heights are used'); return None
     import io
     from concurrent.futures import ThreadPoolExecutor
-    t0, Z = time.time(), 13; n = 2 ** Z; lim = int(os.environ.get('GROUND_LIMIT_S') or 3000)
+    t0, Z = time.time(), 13; n = 2 ** Z; lim = secs_left(int(os.environ.get('GROUND_LIMIT_S') or 2400), 600)
     X, Y = (LO + 180) / 360 * n, (1 - np.arcsinh(np.tan(np.radians(LA))) / math.pi) / 2 * n; k = Y.astype(np.int64) * n + X.astype(np.int64)
     o = np.argsort(k, kind='stable'); u, at = np.unique(k[o], return_index=True); at = list(at) + [len(k)]; H = np.full(len(LA), np.nan); st = collections.Counter()
     def tile(z, x, y):
-        d = net_get('https://tiles.mapterhorn.com/%d/%d/%d.webp' % (z, x, y), tries=3, wait=5, timeout=60, quiet=True, none404=True)
+        d = net_keep('https://tiles.mapterhorn.com/%d/%d/%d.webp' % (z, x, y), tries=3, wait=5, timeout=60)
         if not d: return d
         a = np.asarray(Image.open(io.BytesIO(d)).convert('RGB')).astype(np.float32); g = a[:, :, 0] * 256 + a[:, :, 1] + a[:, :, 2] / 256 - 32768
         p = np.pad(g, 1, mode='edge'); p = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4; return (p[:, :-2] + 2 * p[:, 1:-1] + p[:, 2:]) / 4
@@ -4639,7 +4806,8 @@ print('counts last', OLD, flush=True)
 short_ = ['%s %d -> %d' % (k, OLD[k], COUNTS.get(k, 0)) for k in OLD if OLD[k] >= 50 and COUNTS.get(k, 0) < (0.5 if k == 'cameras' else 0.7 if k in ('search places', 'pedestrian lights') else 0.88) * OLD[k]]
 if short_ and os.environ.get('FORCE_DATA') != '1':
     print('STOPPED: the new data is missing too much, so last month\'s data stays: ' + '; '.join(short_), flush=True)
-    sys.exit(1)
+    print('::error title=The new road data looked incomplete::Last month\'s stays. ' + '; '.join(short_), flush=True)
+    sys.exit(3)      # not worth another try: it's the map that came short
 
 try:                    # last month's state view, in case this month's went wrong: a half-empty one used to go out over it
     with open(os.path.join(OUT, 'wide.json'), encoding='utf-8') as f:
