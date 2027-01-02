@@ -1,4 +1,4 @@
-Official traffic lights (this month's list): 3399 intersections, 1396 pedestrian, 260 other. match 3881, made pedestrian 457, pedestrian lights added 250, intersection lights added 194, made intersection 36, part of an intersection 18, not near any road here 12, next to another set 9. Ours that the state doesn't list: 803 (left alone)
+Official traffic lights (this month's list): 3399 intersections, 1396 pedestrian, 260 other. match 3881, made pedestrian 457, pedestrian lights added 250, intersection lights added 194, made intersection 36, part of an intersection 18, not near any road here 12, next to another set 9. Ours that the state doesn't list: 744 (left alone)
 made intersection	STUD/KNOX TAFE COLLEGE ENT/RIVERPARK	KNO	-37.87310,145.23273
 intersection lights ADDED	PHE/STH GIPPSLAND HWY	DAN	-38.00058,145.22536
 intersection lights ADDED	NEPEAN/STATION	KIN	-38.01215,145.09015
@@ -948,4 +948,4 @@ pedestrian lights ADDED	Kooyong Road Nr Sycamore Street	GLE	-37.88917,145.01437
 pedestrian lights ADDED	Gaffney Street near Ann Street	GEN	-37.73111,144.93497
 pedestrian lights ADDED	Hall Rd NR Rowellyn Ave	FRA	-38.10194,145.19221
 pedestrian lights ADDED	WILLIAMSTOWN NR SMITH	PTP	-37.83556,144.92228
-Speed bumps now 17486: OpenStreetMap already there 17559, OpenStreetMap added 192
+Speed bumps now 17477: OpenStreetMap already there 17549, OpenStreetMap added 192

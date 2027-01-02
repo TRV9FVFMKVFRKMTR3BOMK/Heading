@@ -1,4 +1,4 @@
-Speed limits from Transport Victoria speed zones: changed 3671, higher 4326, kept 75364, low 28, none 149706, school 4184, school60 152, set 121012, skip40 985, town100 471
+Speed limits from Transport Victoria speed zones: changed 3660, higher 4331, kept 75433, low 28, none 146110, school 4187, school60 152, set 120999, skip40 985, town100 471
 Listed: changed = lowered to the official limit. higher = official is higher, OSM kept. school60 = 60 beside a school on an 80 or faster road, OSM kept. low = official under 30, OSM kept. town100 = official 100 in a street grid, left blank.
 Counted only: set = blank filled in. school = official 40 (lowest of the day), OSM kept. skip40 = main road with no OSM limit and an official 40, left blank.
 changed	Kilmore - Lancefield Road	100 -> 60	-37.27744,144.73667
@@ -615,7 +615,6 @@ changed	Western Freeway	100 -> 90	-37.71220,144.63516
 higher	Colac - Ballarat Road	kept 80 (official 100)	-37.64732,143.82663
 changed	Grant Street	60 -> 50	-37.56776,143.85926
 higher	James Cook Drive	kept 40 (official 50)	-37.98616,145.27564
-changed	Old Princes Highway	80 -> 70	-38.05495,145.38124
 changed	Melbourne Road	80 -> 60	-37.43171,143.90127
 changed	Westgarth Street	60 -> 50	-37.78369,145.01442
 changed	Westgarth Street	60 -> 50	-37.78319,145.01414
@@ -635,8 +634,8 @@ changed	Monbulk - Seville Road	100 -> 80	-37.79901,145.47315
 changed	Monbulk - Seville Road	100 -> 80	-37.79927,145.47310
 changed	Monbulk - Seville Road	100 -> 80	-37.81515,145.46189
 higher	Queens Road	kept 80 (official 100)	-37.79490,145.45687
-changed	Wellington Street	100 -> 80	-35.73502,143.90900
-changed	Wellington Street	100 -> 80	-35.73494,143.90775
+changed	Murray Valley Highway	100 -> 80	-35.73502,143.90900
+changed	Murray Valley Highway	100 -> 80	-35.73494,143.90775
 changed	Murray Valley Highway	100 -> 80	-35.73471,143.90575
 changed	Murray Valley Highway	100 -> 80	-35.75327,143.92620
 changed	Airport Road	70 -> 60	-35.74612,143.94398
@@ -724,7 +723,6 @@ changed	McEwen Road	100 -> 80	-36.29954,145.03177
 changed	Koo Wee Rup Road	70 -> 60	-38.19748,145.47936
 changed	Sybella Avenue	100 -> 80	-38.20732,145.49252
 changed	Rossiter Road	80 -> 60	-38.20259,145.48292
-changed	Buckley Street	60 -> 50	-37.80415,144.89878
 changed	Buckley Street	60 -> 50	-37.80310,144.89183
 changed	Buckley Street	60 -> 50	-37.80347,144.89346
 changed	Buckley Street	60 -> 50	-37.80405,144.89804
@@ -942,7 +940,6 @@ school60	Princes Highway	kept 80 (official 60)	-37.91124,145.12233
 changed	Ballarat Road	70 -> 60	-37.77753,144.83420
 changed	Greensborough Highway	60 -> 50	-37.71141,145.08478
 changed	Albert Street	60 -> 50	-37.74716,145.02174
-higher	Whitehall Street	kept 40 (official 60)	-37.80060,144.90641
 higher	Gordon Street	kept 40 (official 60)	-37.79636,144.88860
 changed	Churchill Avenue	60 -> 50	-37.78259,144.86905
 changed	Sydney Street	60 -> 50	-37.29102,144.95076
@@ -1042,8 +1039,6 @@ higher	Main Road	kept 50 (official 60)	-37.93253,145.12793
 higher	Main Road	kept 50 (official 60)	-37.93496,145.12727
 changed	Heatherton Road	70 -> 60	-37.96078,145.13906
 changed	Frankston-Dandenong Road	80 -> 50	-38.12194,145.14361
-changed	Old Princes Highway	80 -> 70	-38.05392,145.37891
-changed	Old Princes Highway	80 -> 70	-38.05139,145.37478
 changed	Glasscocks Road	70 -> 60	-38.07207,145.31612
 changed	Princes Highway	80 -> 60	-37.97886,145.20752
 changed	Hallam Road	70 -> 60	-38.02872,145.26880
@@ -1055,6 +1050,7 @@ school60	Sunshine Avenue	kept 80 (official 60)	-37.73128,144.81668
 changed	Beech Street	60 -> 50	-37.51079,145.11691
 changed	Federation Drive	70 -> 50	-37.68523,144.60636
 changed	Elizabeth Street	60 -> 50	-37.80537,144.95889
+higher	Victoria Street	kept 40 (official 60)	-37.81082,145.00322
 higher	St Kilda Road	kept 50 (official 60)	-37.84495,144.97894
 higher	St Kilda Road	kept 50 (official 60)	-37.84129,144.97761
 higher	St Kilda Road	kept 50 (official 60)	-37.85023,144.98088
@@ -1319,8 +1315,8 @@ changed	Spencer Street	60 -> 50	-37.80710,144.94685
 changed	Phillip Island Road	100 -> 80	-38.52711,145.44134
 changed	Inverloch-Venus Bay Road	100 -> 80	-38.62600,145.74243
 school60	Springvale Road	kept 80 (official 60)	-37.99248,145.14450
-changed	Buckley Street	60 -> 50	-37.80396,144.89730
 changed	Sunshine Road	60 -> 50	-37.80220,144.88657
+higher	Sunshine Road	kept 50 (official 60)	-37.80230,144.88337
 higher	Victoria Street	kept 40 (official 60)	-37.80620,144.95832
 changed	Rutherglen - Springhurst Road	100 -> 80	-36.18050,146.47136
 changed	Ashcroft Avenue	60 -> 50	-37.86485,144.74002
@@ -2384,7 +2380,6 @@ changed	Frankston-Flinders Road	90 -> 80	-38.20487,145.15882
 higher	Bellarine Highway	kept 70 (official 80)	-38.18605,144.45104
 changed	Monash Way	70 -> 50	-38.30781,146.42070
 changed	Sages Road	70 -> 60	-38.19431,145.14751
-changed	Sages Road	70 -> 60	-38.19453,145.14695
 changed	Healesville - Koo Wee Rup Road	80 -> 60	-38.09383,145.48986
 changed	Emily Street	60 -> 50	-37.01951,145.12894
 changed	Derrimut Road	80 -> 60	-37.81661,144.69409
@@ -2652,6 +2647,7 @@ changed	McClelland Drive	80 -> 70	-38.13514,145.17771
 changed	McClelland Drive	80 -> 70	-38.13605,145.17757
 changed	O'Shea Road	80 -> 50	-38.06142,145.37007
 changed	O'Shea Road	80 -> 50	-38.06167,145.36941
+changed	Soldiers Road	70 -> 60	-38.06228,145.35682
 changed	Sneydes Road	70 -> 60	-37.89794,144.73341
 changed	Sneydes Road	70 -> 60	-37.89610,144.71690
 higher	Princes Highway	kept 80 (official 100)	-38.07667,145.70955
@@ -2717,7 +2713,6 @@ changed	Midland Highway	80 -> 70	-36.70468,144.31631
 changed	Midland Highway	80 -> 70	-36.70465,144.31619
 higher	CityLink	kept 80 (official 100)	-37.82454,144.93049
 changed	Princes Highway	80 -> 50	-38.03083,145.34244
-changed	Old Princes Highway	80 -> 70	-38.05439,145.38037
 higher	McCrae Street	kept 50 (official 60)	-37.98873,145.21823
 changed	Geelong Road	80 -> 50	-37.81694,144.84888
 changed	Inglis Street	100 -> 80	-37.60035,144.24982
@@ -3098,9 +3093,6 @@ changed	Point Nepean Road	60 -> 50	-38.36407,144.87441
 changed	Point Nepean Road	60 -> 50	-38.36397,144.87483
 changed	Point Nepean Road	60 -> 50	-38.36393,144.87517
 changed	Manchester Road	70 -> 60	-37.75900,145.31609
-changed	Old Princes Highway	80 -> 70	-38.05411,145.37974
-changed	Old Princes Highway	80 -> 70	-38.05390,145.37926
-changed	Old Princes Highway	80 -> 70	-38.05351,145.37832
 higher	Grubb Road	kept 70 (official 80)	-38.24531,144.53806
 higher	Grubb Road	kept 70 (official 80)	-38.24470,144.53818
 changed	Airport Drive	60 -> 50	-37.68033,144.86136
@@ -3295,7 +3287,6 @@ higher	Meeniyan - Promontory Road	kept 80 (official 100)	-38.57646,146.02396
 higher	Meeniyan - Promontory Road	kept 40 (official 60)	-38.85509,146.24584
 changed	South Gippsland Highway	80 -> 60	-38.21457,145.38366
 changed	Bloomfield Road	100 -> 80	-38.16127,145.97863
-changed	Old Princes Highway	80 -> 70	-38.05202,145.37534
 changed	Princes Highway	100 -> 80	-38.06520,145.53652
 changed	Cherry Flat Road	70 -> 60	-37.59514,143.80563
 changed	Cherry Flat Road	70 -> 60	-37.59550,143.80557
@@ -3357,6 +3348,7 @@ higher	Eastern Freeway	kept 80 (official 100)	-37.78009,145.08323
 higher	Learmonth Road	kept 80 (official 100)	-37.51773,143.80278
 changed	Canterbury Road	70 -> 60	-37.83227,145.23566
 changed	Wurundjeri Way	70 -> 60	-37.81758,144.95035
+higher	Bulleen Road	kept 60 (official 70)	-37.77989,145.07876
 higher	Stawell Road	kept 60 (official 70)	-36.72785,142.20507
 changed	Footscray Road	70 -> 60	-37.80815,144.92105
 changed	Ballan Road	70 -> 60	-37.87242,144.61264
@@ -3552,6 +3544,8 @@ changed	Yackandandah Road	100 -> 60	-36.30723,146.83013
 changed	Mount Buller Road	80 -> 60	-37.10582,146.36686
 changed	Mount Buller Road	80 -> 60	-37.10578,146.36609
 changed	Mount Buller Road	80 -> 60	-37.10579,146.36735
+higher	Whitehall Street	kept 40 (official 60)	-37.80340,144.90512
+higher	Whitehall Street	kept 40 (official 60)	-37.80456,144.90443
 higher	Cromwell Street	kept 30 (official 40)	-37.80943,144.98949
 higher	Arundel Street South	kept 50 (official 60)	-36.55530,145.97728
 higher	Little Collins Street	kept 20 (official 40)	-37.81310,144.97091
@@ -4989,7 +4983,6 @@ changed	Cookes Road	100 -> 50	-37.59745,145.11047
 higher	First Avenue	kept 20 (official 50)	-37.64645,144.93885
 higher	Eastern Terrace	kept 20 (official 50)	-37.64674,144.93703
 higher	Northern Terrace	kept 20 (official 50)	-37.64751,144.93488
-changed	Rosedale - Flynns Creek Road	100 -> 80	-38.16085,146.76928
 higher	Greenhills Road	kept 50 (official 80)	-38.10210,145.48257
 higher	Greenhills Road	kept 50 (official 80)	-38.10115,145.47555
 higher	Western Highway Service Road	kept 50 (official 100)	-37.56379,143.93553
@@ -6431,7 +6424,6 @@ changed	Kittles Road	80 -> 50	-36.35379,145.37539
 changed	Neale Road	100 -> 60	-37.74423,144.72319
 changed	Neale Road	100 -> 60	-37.74444,144.72411
 higher	Potter Street	kept 40 (official 50)	-37.97884,145.20672
-changed	Casey Fields Boulevard	60 -> 50	-38.10170,145.31111
 higher	Edwards Road	kept 60 (official 70)	-36.75379,144.20812
 higher	Russell Street	kept 50 (official 60)	-36.77297,144.28075
 higher	Eramosa Road West	kept 60 (official 90)	-38.22114,145.15786
@@ -7708,6 +7700,7 @@ changed	McGregor Road	70 -> 60	-38.07986,145.47338
 changed	McGregor Road	70 -> 60	-38.08634,145.47202
 changed	Starling Road	80 -> 60	-38.06032,145.41517
 higher	Otter Street	kept 30 (official 40)	-37.80077,144.98458
+higher	River Boulevard	kept 40 (official 50)	-37.81207,145.01337
 higher	Smith Street	kept 30 (official 40)	-37.80696,144.98289
 higher	Smith Street	kept 30 (official 40)	-37.80663,144.98295
 higher	Brunswick Street	kept 30 (official 40)	-37.80316,144.97764
@@ -8178,6 +8171,7 @@ changed	Mummery Road	60 -> 50	-36.55903,146.74999
 higher	Myrtle Street	kept 50 (official 60)	-36.55819,146.71956
 higher	Lexton-Ararat Road	kept 80 (official 100)	-37.19703,143.37372
 changed	Anderson Street	60 -> 50	-37.75728,145.13027
+changed	Casey Fields Boulevard	60 -> 50	-38.10159,145.31110
 town100	Jumbuk Road	- (official 100)	-38.32220,146.32771
 town100	North Blackwood Road	- (official 100)	-37.47369,144.32134
 town100	Lecky Road	- (official 100)	-38.08319,145.40453
@@ -8649,36 +8643,76 @@ town100	Drowleys Road	- (official 100)	-38.64229,145.69693
 town100	Saric Street	- (official 100)	-37.71935,144.71589
 town100	Saric Street	- (official 100)	-37.71876,144.71604
 town100	Greens Lane	- (official 100)	-36.98663,143.31928
+raised	Miners Way	70 -> 80 (a newer sign)	-38.24211,146.40696
+raised	Roadknight Street	50 -> 60 (a newer sign)	-38.33638,143.78381
 raised	Childs Road	60 -> 70 (a newer sign)	-37.66106,145.03230
 raised	Escort Street	50 -> 60 (a newer sign)	-36.90012,143.11348
+raised	Woolsthorpe - Heywood Road	50 -> 80 (a newer sign)	-38.18464,142.43165
+raised	Katamatite-Nathalia Road	70 -> 80 (a newer sign)	-36.08760,145.68978
+raised	Benalla - Tocumwal Road	70 -> 80 (a newer sign)	-36.08427,145.69252
+raised	Roadknight Street	50 -> 60 (a newer sign)	-38.33324,143.78441
+raised	Huntingdale Road	50 -> 60 (a newer sign)	-37.92558,145.10077
+raised	Switchback Road	50 -> 60 (a newer sign)	-37.74381,145.31965
 raised	Graham Street	40 -> 50 (a newer sign)	-38.60630,145.58870
 raised	Cooper Street	70 -> 80 (a newer sign)	-37.65008,145.00633
+raised	Benalla - Tocumwal Road	60 -> 80 (a newer sign)	-36.08259,145.69128
 raised	Sunraysia Highway	50 -> 60 (a newer sign)	-37.28227,143.51963
 raised	Epping Road	60 -> 80 (a newer sign)	-37.61806,145.02967
 raised	Childs Road	60 -> 70 (a newer sign)	-37.66096,145.03140
 raised	Sunbury Road	70 -> 80 (a newer sign)	-37.58455,144.74352
+raised	Napier Street	50 -> 60 (a newer sign)	-36.74983,144.29076
+raised	Greens Road	70 -> 80 (a newer sign)	-38.01274,145.19956
 raised	Childs Road	60 -> 70 (a newer sign)	-37.66088,145.03061
+raised	Calder Highway	60 -> 80 (a newer sign)	-34.24717,142.18434
+raised	Switchback Road	50 -> 60 (a newer sign)	-37.74370,145.31891
+raised	Macaulay Road	50 -> 60 (a newer sign)	-37.79634,144.94000
+raised	Calder Highway	60 -> 80 (a newer sign)	-36.76092,144.23421
+raised	Calder Highway	60 -> 80 (a newer sign)	-36.76105,144.23536
 raised	St Kilda Road	50 -> 60 (a newer sign)	-37.83700,144.97604
+raised	Macaulay Road	50 -> 60 (a newer sign)	-37.80005,144.94379
 raised	Yarra Bend Road	35 -> 40 (a newer sign)	-37.79310,145.00996
 raised	Yarra Bend Road	35 -> 40 (a newer sign)	-37.78502,145.00884
+raised	William Angliss Drive	50 -> 60 (a newer sign)	-37.82324,144.77975
+raised	Foundation Road	50 -> 60 (a newer sign)	-37.81680,144.76537
+raised	Foundation Road	50 -> 60 (a newer sign)	-37.81797,144.76502
+raised	William Angliss Drive	50 -> 60 (a newer sign)	-37.81720,144.77255
+raised	William Angliss Drive	50 -> 60 (a newer sign)	-37.81675,144.77357
+raised	Franklin Road	50 -> 60 (a newer sign)	-38.33143,144.71612
+raised	Hanlon Parade	50 -> 60 (a newer sign)	-38.33392,141.60692
+raised	Bunbury Street	50 -> 60 (a newer sign)	-37.52429,142.03998
+raised	Meridian Road	80 -> 100 (a newer sign)	-34.11950,141.98730
 raised	Kerrs Road	50 -> 60 (a newer sign)	-38.34819,141.57342
 raised	Canterbury Road	40 -> 50 (a newer sign)	-38.37479,142.48203
 raised	McGeorge Road	60 -> 80 (a newer sign)	-37.53956,144.60392
 raised	Pascoe Road	60 -> 80 (a newer sign)	-36.04351,146.46248
+raised	Foundation Road	50 -> 60 (a newer sign)	-37.82608,144.76386
+raised	Foundation Road	50 -> 60 (a newer sign)	-37.82310,144.76458
+raised	Young Street	50 -> 60 (a newer sign)	-37.73461,141.99886
 raised	Foundation Road	50 -> 60 (a newer sign)	-37.82636,144.76417
+raised	Russell Street	50 -> 60 (a newer sign)	-36.77148,144.27908
+raised	Hanlon Parade	50 -> 60 (a newer sign)	-38.33103,141.60666
+raised	Lawrence Street	50 -> 60 (a newer sign)	-36.12634,146.90165
+raised	Lower Homestead Road	50 -> 60 (a newer sign)	-37.72844,145.29120
 raised	Kongwak Road	60 -> 100 (a newer sign)	-38.51982,145.70054
 raised	Kongwak Road	60 -> 100 (a newer sign)	-38.51974,145.70015
+raised	Cocamba-Miralie Road	80 -> 100 (a newer sign)	-35.11421,142.89366
 raised	Ballarat Road	50 -> 70 (a newer sign)	-37.77090,144.79020
 raised	Halletts Way	50 -> 60 (a newer sign)	-37.67997,144.42143
+raised	Foundation Road	50 -> 60 (a newer sign)	-37.82278,144.76430
+raised	Foundation Road	50 -> 60 (a newer sign)	-37.81885,144.76506
 raised	Foundation Road	50 -> 60 (a newer sign)	-37.83083,144.76324
 raised	Foundation Road	50 -> 60 (a newer sign)	-37.83468,144.76275
 raised	Foundation Road	50 -> 60 (a newer sign)	-37.83112,144.76353
 raised	Halletts Way	50 -> 60 (a newer sign)	-37.67928,144.42169
 raised	Yarra Bend Road	35 -> 40 (a newer sign)	-37.78430,145.00866
 raised	Kongwak Road	60 -> 100 (a newer sign)	-38.51974,145.70015
+raised	Phillip Island Road	10 -> 60 (a newer sign)	-38.52129,145.37827
 raised	Yarra Bend Road	35 -> 40 (a newer sign)	-37.78701,145.00936
 raised	Cape Otway Road	60 -> 80 (a newer sign)	-38.29724,143.98722
+raised	Foundation Road	50 -> 60 (a newer sign)	-37.81884,144.76491
+raised	Russell Street	50 -> 60 (a newer sign)	-36.77099,144.27855
 raised	Horseshoe Bend Road	60 -> 80 (a newer sign)	-38.30182,144.34100
+raised	Army Road	70 -> 80 (a newer sign)	-38.02933,145.49447
 evened	Millers Road	80 -> 60 (short, 0 m)	-37.81658,144.85010
 evened	Albert Street	50 -> 40 (short, 1 m)	-37.81105,144.98893
 evened	Nepean Highway	70 -> 60 (short, 2 m)	-38.12943,145.12439
@@ -8796,6 +8830,7 @@ evened	Northern Highway	100 -> 80 (short, 12 m)	-37.31409,144.95097
 evened	Spencer Street	60 -> 50 (short, 12 m)	-37.80839,144.94870
 evened	Droop Street	60 -> 50 (short, 12 m)	-37.79307,144.89409
 evened	Marine Parade	70 -> 60 (short, 12 m)	-38.29713,145.18976
+evened	Casey Fields Boulevard	60 -> 50 (short, 12 m)	-38.10170,145.31111
 evened	Maroondah Highway	60 -> 50 (short, 12 m)	-37.65596,145.51174
 evened	Taylors Lane	60 -> 50 (short, 12 m)	-37.91577,145.24626
 evened	The Great Eastern Way	60 -> 50 (short, 12 m)	-37.64020,145.07627
@@ -8857,6 +8892,7 @@ evened	Great Alpine Road	80 -> 60 (official, 16 m)	-36.69143,146.90741
 evened	McClelland Drive	80 -> 70 (official, 16 m)	-38.14100,145.17686
 evened	Tucker Road	60 -> 50 (official, 16 m)	-37.92350,145.05033
 evened	Royal Parade	60 -> 50 (official, 16 m)	-37.78178,144.95958
+evened	Switchback Road	50 -> 60 (short, 16 m)	-37.74372,145.31882
 evened	Kororoit Creek Road	70 -> 60 (official, 16 m)	-37.85613,144.87164
 evened	Romsey Road	90 -> 80 (official, 16 m)	-37.34945,144.54552
 evened	Browns Road	100 -> 80 (official, 16 m)	-38.39781,144.93662
@@ -8893,6 +8929,7 @@ evened	Ison Road	60 -> 50 (short, 19 m)	-37.91094,144.60749
 evened	Haunted Hills Road	100 -> 80 (official, 19 m)	-38.20660,146.32286
 evened	Robinvale - Sea Lake Road	100 -> 80 (official, 19 m)	-34.71356,142.79373
 evened	Bass Valley Road	100 -> 80 (official, 19 m)	-38.35977,145.76426
+evened	Roadknight Street	50 -> 60 (official, 19 m)	-38.33341,143.78438
 evened	Osbornes Flat Road	100 -> 80 (official, 19 m)	-36.31165,146.89332
 evened	Beechworth Road	60 -> 50 (official, 19 m)	-36.13470,146.88601
 evened	Ison Road	60 -> 50 (short, 19 m)	-37.91105,144.60842
@@ -8931,7 +8968,6 @@ evened	Nepean Highway	80 -> 50 (short, 22 m)	-37.89061,145.00204
 evened	Roberts Street	50 -> 40 (short, 22 m)	-37.76756,144.98204
 evened	Ryan Street	50 -> 40 (short, 22 m)	-37.76762,144.98107
 evened	Wangaratta-Whitfield Road	100 -> 80 (short, 22 m)	-36.43877,146.35994
-evened	Princes Highway	100 -> 80 (official, 22 m)	-38.06889,145.62026
 evened	Heaths Road	70 -> 60 (official, 22 m)	-37.87781,144.68455
 evened	Mount Dandenong Tourist Road	70 -> 60 (short, 22 m)	-37.89230,145.31625
 evened	Westgarth Street	60 -> 50 (official, 22 m)	-37.78235,145.00745
@@ -8999,6 +9035,7 @@ evened	High Street	60 -> 50 (official, 27 m)	-36.11136,146.89342
 evened	Nepean Highway	70 -> 60 (official, 27 m)	-38.13501,145.12413
 evened	Nepean Highway	70 -> 60 (official, 27 m)	-38.08903,145.12508
 evened	Bambra Road	60 -> 50 (official, 27 m)	-37.88851,145.02865
+evened	Calder Highway	60 -> 80 (official, 27 m)	-36.76097,144.23451
 evened	Sneydes Road	70 -> 60 (official, 27 m)	-37.89717,144.72677
 evened	Boardwalk Boulevard	70 -> 60 (official, 27 m)	-37.88282,144.73328
 evened	Alma Road	60 -> 50 (official, 28 m)	-37.86517,145.02137
@@ -9054,6 +9091,7 @@ evened	Hopkins Road	100 -> 80 (official, 32 m)	-37.77584,144.70033
 evened	Hume Road	70 -> 60 (official, 32 m)	-37.82298,144.79712
 evened	Geelong Road	80 -> 60 (official, 33 m)	-37.80161,144.88713
 evened	Ballarat Road	70 -> 60 (official, 33 m)	-38.12684,144.33936
+evened	Benalla - Tocumwal Road	60 -> 80 (official, 33 m)	-36.08285,145.69145
 evened	Blyth Street	60 -> 50 (official, 33 m)	-37.76697,144.97698
 evened	Cooper Street	70 -> 60 (official, 33 m)	-37.65060,145.01138
 evened	Blackshaws Road	60 -> 50 (official, 33 m)	-37.83488,144.88150
@@ -9098,7 +9136,6 @@ evened	Plant Grove	70 -> 60 (official, 37 m)	-37.94678,145.09581
 evened	Bacchus Marsh Road	70 -> 60 (official, 37 m)	-38.06050,144.35818
 evened	Warralily Boulevard	60 -> 50 (official, 37 m)	-38.23852,144.37138
 evened	Kings Road	70 -> 60 (official, 37 m)	-37.69703,144.78125
-evened	Old Princes Highway	80 -> 70 (official, 37 m)	-38.05374,145.37889
 evened	Murray River Road	100 -> 80 (official, 37 m)	-36.09261,147.06174
 evened	Bambra Road	60 -> 50 (official, 37 m)	-37.90055,145.02631
 evened	Ballarat Road	70 -> 60 (official, 37 m)	-37.77931,144.84895
@@ -9124,6 +9161,7 @@ evened	High Street	50 -> 60 (official, 40 m)	-36.77424,144.25643
 evened	Queen Street	60 -> 50 (official, 40 m)	-38.16559,145.93734
 evened	Nepean Highway	70 -> 60 (official, 41 m)	-38.08343,145.12412
 evened	Elizabeth Street	80 -> 60 (official, 41 m)	-38.42855,145.82077
+evened	Sunshine Road	60 -> 50 (official, 41 m)	-37.80235,144.88383
 evened	Thompsons Road	90 -> 80 (official, 41 m)	-38.07316,145.20313
 evened	Harmony Way	70 -> 60 (official, 41 m)	-36.99641,144.26100
 evened	Westgarth Street	60 -> 50 (official, 41 m)	-37.78160,145.00147
@@ -9220,9 +9258,9 @@ evened	Henty Highway	80 -> 100 (official, 71 m)	-36.23030,142.39907
 evened	Royal Parade	60 -> 50 (official, 72 m)	-37.79353,144.95849
 evened	Blackshaws Road	60 -> 50 (short, 72 m)	-37.83123,144.84832
 evened	Alma Road	60 -> 50 (official, 72 m)	-37.86063,144.98556
+evened	Elizabeth Street	50 -> 40 (official, 73 m)	-37.81023,144.96140
 evened	South Gippsland Highway	80 -> 60 (official, 73 m)	-38.21305,145.37971
 evened	Esplanade	50 -> 60 (official, 73 m)	-38.26460,145.01574
-evened	Elizabeth Street	50 -> 40 (official, 74 m)	-37.81023,144.96140
 evened	Inkerman Road	60 -> 50 (official, 74 m)	-37.86785,145.01137
 evened	Bambra Road	60 -> 50 (official, 74 m)	-37.88751,145.02884
 evened	Burwood Highway	50 -> 80 (official, 76 m)	-37.85700,145.18576
@@ -9244,6 +9282,7 @@ evened	Bair Street	40 -> 50 (official, 82 m)	-38.47651,145.94642
 evened	Cranbourne Road	60 -> 80 (official, 86 m)	-38.15582,145.16799
 evened	Westgarth Street	60 -> 50 (official, 86 m)	-37.78180,145.00304
 evened	Perry Road	80 -> 60 (official, 89 m)	-38.03564,145.18669
+evened	Bulleen Road	60 -> 70 (official, 90 m)	-37.77989,145.07876
 evened	Rennie Street	50 -> 40 (official, 91 m)	-37.75153,144.97656
 evened	McKinnon Road	60 -> 50 (official, 91 m)	-37.91114,145.03899
 evened	Elizabeth Street	40 -> 50 (official, 91 m)	-37.80813,144.96028
@@ -9279,6 +9318,7 @@ evened	Murtoa Cemetery Road	80 -> 100 (official, 122 m)	-36.58415,142.48690
 evened	Royal Parade	60 -> 50 (official, 126 m)	-37.78991,144.95858
 evened	Williams Landing Boulevard	60 -> 50 (official, 128 m)	-37.86228,144.75019
 evened	Raymond Street	10 -> 50 (official, 129 m)	-38.10784,147.06562
+evened	Meridian Road	80 -> 100 (official, 129 m)	-34.12063,141.98762
 evened	Flemington Road	60 -> 50 (official, 129 m)	-37.79394,144.94814
 evened	Bridge Road	60 -> 50 (official, 130 m)	-37.71500,144.57864
 evened	Dow Street	50 -> 40 (official, 136 m)	-38.24395,142.92416
