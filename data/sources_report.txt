@@ -1,5 +1,6 @@
-Street photos: 39000 + 5248 map pieces (read 44199, failed 49), 2110 s. give 30994, hump 11934, stop 11939 (<urlopen error [Errno 101] Network is unreachable>)
-  seen: regulatory--yield--g1 31268, regulatory--maximum-speed-limit-60--g1 17806, regulatory--maximum-speed-limit-40--g1 12549, regulatory--stop--g1 11826, regulatory--maximum-speed-limit-80--g1 11643, warning--road-bump--g2 9356, regulatory--maximum-speed-limit-50--g1 6181, regulatory--maximum-speed-limit-70--g1 4394, regulatory--maximum-speed-limit-100--g1 3205, warning--road-bump--g3 2252, regulatory--maximum-speed-limit-110--g1 1053, regulatory--maximum-speed-limit-90--g1 418, warning--road-bump--g1 374, regulatory--maximum-speed-limit-40--g3 184, regulatory--stop--g10 98, regulatory--maximum-speed-limit-60--g3 68, warning--road-bump-with-speed-limit--g1 30, regulatory--stop--g7 26, regulatory--maximum-speed-limit-50--g3 22, regulatory--maximum-speed-limit-70--g3 12, regulatory--maximum-speed-limit-80--g3 12, regulatory--stop--g2 11, regulatory--stop--g8 9, regulatory--stop--g6 9
+Street photo objects: 5400 pieces asked for, 0 empty, 128.5 MB, 2886164 objects: object--support--utility-pole 666564, construction--flat--driveway 254678, object--support--pole 251077, object--street-light 238318, object--traffic-sign--front 231466, object--sign--advertisement 204454, object--trash-can 154563, object--sign--store 113732, object--traffic-sign--back 110070, marking--discrete--other-marking 61109, object--junction-box 54974, object--traffic-sign--direction-front 54952, object--traffic-light--general-upright 44443, object--catch-basin 38422, marking--discrete--stop-line 34152, object--traffic-light--general-upright-front 32621, object--manhole 30324, marking--discrete--arrow--right 21967, object--banner 21771, object--traffic-light--pedestrians 20819, construction--flat--crosswalk-plain 20780, marking--discrete--symbol--bicycle 19236, marking--discrete--arrow--straight 17967, object--traffic-light--general-upright-side 17660, object--traffic-sign--direction-back 16147
+Street photos: 0 + 5400 map pieces (empty 0, read 5400), 72 s. give 30994, hump 11934, lamp 237425, signal 104957, stop 11939, zebra 13455
+  seen: object--street-light 238318, object--traffic-light--general-upright 44443, object--traffic-light--general-upright-front 32621, object--traffic-light--general-upright-side 17660, object--traffic-light--general-upright-back 14284, marking--discrete--crosswalk-zebra 13468, object--traffic-light--general-single 400, object--traffic-light--general-single-front 345, object--traffic-light--general-horizontal 227, object--traffic-light--general-horizontal-front 210, object--traffic-light--general-horizontal-side 185, object--traffic-light--general-horizontal-back 138
 Speed limit signs in street photos: 49567 beside a road
 Speed signs: 107955 in the file, 89209 used. another kind 16835, another name for the road 15492, not beside a road 1874, no limit on it 30, taken down 7
   kinds: Standard Speed Limit 83780; School Zone Speed Limit (Narrow Format) 4977; Speed Limit AREA 4550; Supplimentaty Signs 3938; END Speed Limit AREA 3389; Electronic Speed Limit Sign 2509; School Zone Speed Limit (Wide Format) 1780; Speed Limit Sign (Single Time of Operation) 695; Shared Zone 524; Speed Limit AHEAD 504; Speed Limit AHEAD on Side Road 300; Speed Limit AREA Reminder 280; END Shared Zone 260; Speed Limit AHEAD on Side Road (With Operating Times) 227; Speed Limit AHEAD (Multiple Times of Operation) 67; Speed Limit AHEAD (Single Time of Operation) 61; Supplementary Signs 38; END Speed Limit AREA (Linear) 34; New Speed Limit Ahead Sign 28; Speed Limit Sign (Multiple Times of Operation) 13; Drive To Conditions 1
@@ -10,8 +11,8 @@ Speed signs: 107955 in the file, 89209 used. another kind 16835, another name fo
 Limits: 70 raised to the official one because of a newer sign. Left as they were: no sign on it 2200, a sign agrees with the lower limit 1150, sign is no newer than the map 833, signs say something else 78, (raised because a street photo shows the sign) 43
 Limits, short stretches that differ from the road each side of them: evened out (official) 453, the official list agrees with it 347, evened out (short) 186, a sign agrees with it 26, left 8
 Speed signs: 9567 places where a limit changes, 15271 signs near them. Bearing read as the way the sign faces (73% fit, the other way 25%)
-Speed signs: 12325 kept where the limit changes, in 23 s
-Rest stops: 482 rest areas, 1288 picnic areas, 2222 camp grounds in 11 s. Vicmap: elsewhere or closed 464, Vicmap 2642, state forest 498, OpenStreetMap 3041, the same place twice 2070, outside Victoria 119
+Speed signs: 12325 kept where the limit changes, in 24 s
+Rest stops: 482 rest areas, 1288 picnic areas, 2222 camp grounds in 13 s. Vicmap: elsewhere or closed 464, Vicmap 2642, state forest 498, OpenStreetMap 3041, the same place twice 2070, outside Victoria 119
   level crossing added at -36.30750,142.47155
   level crossing added at -36.32539,142.49966
   level crossing added at -36.01869,145.46004
@@ -73,7 +74,7 @@ Rest stops: 482 rest areas, 1288 picnic areas, 2222 camp grounds in 11 s. Vicmap
   roundabout added at -38.38877,145.17290
   roundabout added at -38.39718,145.10420
   roundabout added at -38.06353,145.28743
-Gates on roads: 4859. OSM gates not on a road here 17497, Vicmap gates not on a road here 14706, roundabouts already there 6456, Vicmap gates added 2725, OSM gates added 2134, crossings already there 1782, crossings not on a road at ground level 672, roundabouts added 265, Vicmap gates already there 259, roundabouts not at a junction 133, crossings with no railway there now 93, OSM gates already there 89, roundabouts now lights 30, level crossings added 21, crossings on foot, the road stops at the railway 20, mini-roundabouts, left off 1. Vicmap had: gate 18951, roundabout 6915, level_crossing 2588. 24 s
+Gates on roads: 4859. OSM gates not on a road here 17497, Vicmap gates not on a road here 14706, roundabouts already there 6456, Vicmap gates added 2725, OSM gates added 2134, crossings already there 1782, crossings not on a road at ground level 672, roundabouts added 265, Vicmap gates already there 259, roundabouts not at a junction 133, crossings with no railway there now 93, OSM gates already there 89, roundabouts now lights 30, level crossings added 21, crossings on foot, the road stops at the railway 20, mini-roundabouts, left off 1. Vicmap had: gate 18951, roundabout 6915, level_crossing 2588. 20 s
 Manningham humps: the list of files is not to be had (the answer was 503)
   Manningham: https://data.gov.au/geoserver/manningham-traffic-calming-devices/wfs?service=WFS&version=1.0.0&request=GetFeat: the answer was 503
 Manningham humps: 0 in the list. 
@@ -89,11 +90,10 @@ Low bridges: 98 of 1238 placed. higher than 4.6 m 1138, twice 1, not on a road h
 Road survey (AusRAP): 245128 pieces, 243643 used. {'no place': 1485}. Lanes: {'1': 191310, '2': 40587, '3': 8033, '5': 2714, '4': 2460, '6': 24}. Carriageway: {'3': 196778, '1': 25348, '2': 23002}
 Road survey against OpenStreetMap, two-way: {'more': 371, 'same': 6833, 'fewer': 796}, one-way: {'same': 6199, 'fewer': 1387, 'more': 414}. Used: two-way True, one-way True
 City of Melbourne buildings: 41701 outlines, 40485 parts with a height, the tallest 316 m
-AR buildings: couldn't be had (nothing came from the machine that reads them), so none this month
-AR trees: read 11344005, near a road 5901037 of 11344005, in 242 s
-  City of Melbourne surfaces: road kerb 20477, road footway 13438, road channel 12504, road carriageway 7534, road median 3636, road nature strip 1742, road arterial 1424, road tram formation 663, road kerb & or channel 6
-AR scenery: 1383 files, 23.9 MB, signs not in use or not placed 414, big signs 1308, big signs away from a main road 105, lane arrows 7056, medians 3444, nature strips 1637, tram track 649, in 342 s
-Hills: bare ground heights for 3933894 of 3933894 places, map pieces: fine 6420, wide 6627, in 262 s
+AR buildings: read 3394016, with a height 1732977, the City of Melbourne has its own 18630, in all 2977162, away from roads or tiny 357362, boxes 2517162, outlines 102638, in 59 s
+AR trees: last time's, 0 days old
+AR scenery: 17686 files, 49.1 MB, street lights 224374, zebra crossings 8978, signs not in use or not placed 414, big signs 1308, big signs away from a main road 105, lane arrows 7056, City of Melbourne surfaces, last time's 1, in 92 s
+Hills: 374699 roads keep last month's heights, 0 new ones
 AR: 374699 roads, 9133 on bridges or in tunnels. Main roads and collectors with a lane count 71521, without 43628
-AR files: 8.2 MB in 277 s
+AR files: 8.2 MB in 17 s
 House numbers: 0 squares asked for in 4 s (way 1). . 0 numbers written. In all 2420 squares, 14.7 MB
